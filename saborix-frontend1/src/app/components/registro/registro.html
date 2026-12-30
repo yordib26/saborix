@@ -9,22 +9,23 @@
         <div class="card">
             <h2>Crear cuenta cliente</h2>
 
-            <label>Nombre</label>
-            <input [(ngModel)]="nombre">
+            <label for="registro-nombre">Nombre</label>
+            <input id="registro-nombre" [(ngModel)]="nombre" maxlength="100">
 
             <br><br>
 
-            <label>Correo</label>
-            <input [(ngModel)]="correo" type="email">
+            <label for="registro-correo">Correo</label>
+            <input id="registro-correo" [(ngModel)]="correo" type="email">
 
             <br><br>
 
-            <label>Contraseña</label>
-            <input [(ngModel)]="password" type="password">
+            <label for="registro-password">Contraseña (mínimo 8 caracteres)</label>
+            <input id="registro-password" [(ngModel)]="password" type="password" autocomplete="new-password">
 
             <br><br>
 
-            <button class="btn" (click)="registrar()">Registrarme</button>
+            <button class="btn" [disabled]="enviando()" (click)="registrar()">Registrarme</button>
+            @if (error()) { <p role="alert">{{ error() }}</p> }
 
             <p>
                 <a routerLink="/login">Volver al login</a>

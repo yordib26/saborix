@@ -7,6 +7,7 @@
         <a routerLink="/disponibilidad-mesas">Mesas</a>
         <a routerLink="/reservas">Mis reservas</a>
         <a routerLink="/pagos">Mis pagos</a>
+        <a routerLink="/usuarios">Mi perfil</a>
         }
 
         @if (auth.esEmpleado()) {
@@ -19,6 +20,9 @@
         }
 
         @if (auth.esAdmin()) {
+        <a routerLink="/reservas">Reservas</a>
+        <a routerLink="/disponibilidad-mesas">Disponibilidad</a>
+        <a routerLink="/pagos">Pagos</a>
         <a routerLink="/usuarios">Usuarios</a>
         <a routerLink="/gestion-mesas">Gestión mesas</a>
         <a routerLink="/historial">Historial clientes</a>

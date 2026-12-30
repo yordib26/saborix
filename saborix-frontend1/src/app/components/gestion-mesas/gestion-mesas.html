@@ -1,73 +1,46 @@
 <app-menu></app-menu>
-
 <div class="page">
-    <h1>Gestión de Mesas</h1>
-
-    <div class="card">
-        <h2>Registrar nueva mesa</h2>
-
-        <div class="grid grid-4">
-            <div>
-                <label>Número</label>
-                <input type="number" [(ngModel)]="nuevaMesa.numero">
+    <h1>Gestión de mesas</h1>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (auth.esAdmin()) {
+        <form class="card" (ngSubmit)="guardar()">
+            <h2>{{ editando ? 'Editar mesa' : 'Registrar nueva mesa' }}</h2>
+            <div class="grid grid-4">
+                <div><label for="numero">Número</label><input id="numero" name="numero" type="number" min="1" [(ngModel)]="formulario.numero_mesa" required></div>
+                <div><label for="capacidad">Capacidad</label><input id="capacidad" name="capacidad" type="number" min="1" [(ngModel)]="formulario.capacidad" required></div>
+                <div><label for="area">Área</label><input id="area" name="area" [(ngModel)]="formulario.area"></div>
+                <div>
+                    <label for="estado">Estado</label>
+                    <select id="estado" name="estado" [(ngModel)]="formulario.estado">
+                        @for (estado of estados; track estado) { <option>{{ estado }}</option> }
+                    </select>
+                </div>
             </div>
-
-            <div>
-                <label>Capacidad</label>
-                <input type="number" [(ngModel)]="nuevaMesa.capacidad">
-            </div>
-
-            <div>
-                <label>Área</label>
-                <select [(ngModel)]="nuevaMesa.area">
-                    <option>Salón Principal</option>
-                    <option>Terraza</option>
-                    <option>VIP</option>
-                </select>
-            </div>
-
-            <div>
-                <label>Estado</label>
-                <select [(ngModel)]="nuevaMesa.estado">
-                    <option>Disponible</option>
-                    <option>Reservada</option>
-                    <option>Ocupada</option>
-                </select>
-            </div>
-        </div>
-
-        <br>
-
-        <button class="btn" (click)="agregarMesa()">+ Nueva mesa</button>
-    </div>
-
-    <br>
-
-    <div class="card">
+            <button class="btn mt-3" [disabled]="ocupado()" type="submit">Guardar mesa</button>
+            @if (editando) { <button class="btn mt-3" type="button" (click)="limpiar()">Cerrar edición</button> }
+        </form>
+    }
+    <div class="card mt-3">
         <h2>Mesas registradas</h2>
-
         <table class="table">
-            <thead>
-                <tr>
-                    <th>Mesa</th>
-                    <th>Capacidad</th>
-                    <th>Área</th>
-                    <th>Estado</th>
-                </tr>
-            </thead>
-
+            <thead><tr><th>Mesa</th><th>Capacidad</th><th>Área</th><th>Estado operativo</th><th>Acciones</th></tr></thead>
             <tbody>
-                @for (mesa of mesas; track mesa.numero) {
-                <tr>
-                    <td>Mesa {{ mesa.numero }}</td>
-                    <td>{{ mesa.capacidad }} personas</td>
-                    <td>{{ mesa.area }}</td>
-                    <td>
-                        <span class="badge" [class.ok]="mesa.estado === 'Disponible'" [class.warn]="mesa.estado === 'Reservada'" [class.danger]="mesa.estado === 'Ocupada'">
-                            {{ mesa.estado }}
-                        </span>
-                    </td>
-                </tr>
+                @for (mesa of mesas(); track mesa.id_mesa) {
+                    <tr>
+                        <td>Mesa {{ mesa.numero_mesa }}</td><td>{{ mesa.capacidad }}</td><td>{{ mesa.area }}</td>
+                        <td>
+                            <select [ngModel]="mesa.estado" (ngModelChange)="cambiarEstado(mesa, $event)" [disabled]="ocupado()"
+                                    [attr.aria-label]="'Estado de mesa ' + mesa.numero_mesa">
+                                @for (estado of estados; track estado) { <option>{{ estado }}</option> }
+                            </select>
+                        </td>
+                        <td>
+                            @if (auth.esAdmin()) {
+                                <button class="btn btn-sm" (click)="editar(mesa)">Editar</button>
+                                <button class="btn btn-sm" [disabled]="ocupado()" (click)="eliminar(mesa)">Eliminar</button>
+                            }
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>
