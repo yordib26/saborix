@@ -1,56 +1,16 @@
-const express = require('express');
-const router = express.Router();
-
-const ReservaController = require('../controllers/reservaController');
+const router = require('express').Router();
+const reservas = require('../controllers/reservaController');
 const { authenticate } = require('../middleware/authMiddleware');
 
-// Obtener todas
-router.get(
-    '/',
-    authenticate,
-    ReservaController.obtenerTodas
-);
-
-// Obtener por ID
-router.get(
-    '/:id',
-    authenticate,
-    ReservaController.obtenerPorId
-);
-
-// Crear
-router.post(
-    '/',
-    authenticate,
-    ReservaController.crear
-);
-
-// Actualizar
-router.put(
-    '/:id',
-    authenticate,
-    ReservaController.actualizar
-);
-
-// Cancelar
-router.put(
-    '/cancelar/:id',
-    authenticate,
-    ReservaController.cancelar
-);
-
-// Finalizar
-router.put(
-    '/finalizar/:id',
-    authenticate,
-    ReservaController.finalizar
-);
-
-// Eliminar
-router.delete(
-    '/:id',
-    authenticate,
-    ReservaController.eliminar
-);
+router.use(authenticate);
+router.get('/', reservas.obtenerTodas);
+router.get('/:id', reservas.obtenerPorId);
+router.post('/', reservas.crear);
+router.put('/:id', reservas.actualizar);
+router.put('/confirmar/:id', reservas.confirmar);
+router.put('/cancelar/:id', reservas.cancelar);
+router.put('/finalizar/:id', reservas.finalizar);
+// La baja es lógica para conservar pagos e historial.
+router.delete('/:id', reservas.cancelar);
 
 module.exports = router;

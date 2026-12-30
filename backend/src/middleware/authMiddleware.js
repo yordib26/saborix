@@ -1,63 +1,29 @@
 const jwt = require('jsonwebtoken');
+const UserModel = require('../models/userModel');
+const { HttpError } = require('../http');
 
-const authenticate = (req, res, next) => {
+async function authenticate(req, res, next) {
+    const token = /^Bearer (\S+)$/i.exec(req.get('authorization') ?? '')?.[1];
+    if (!token) throw new HttpError(401, 'Inicia sesión para continuar.');
 
-    const authHeader = req.headers.authorization;
-
-    // Verificar si existe el encabezado Authorization
-    if (!authHeader) {
-        return res.status(401).json({
-            success: false,
-            message: 'Acceso denegado. Token no proporcionado.'
-        });
-    }
-
-    // Verificar formato Bearer TOKEN
-    if (!authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({
-            success: false,
-            message: 'Formato de token inválido.'
-        });
-    }
-
-    // Extraer token
-    const token = authHeader.split(' ')[1];
-
+    let id;
     try {
-
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
-
-        // Guardar datos del usuario autenticado
-        req.usuario = decoded;
-
-        next();
-
-    } catch (error) {
-
-        return res.status(401).json({
-            success: false,
-            message: 'Token inválido o expirado.'
-        });
-
+        id = Number(jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }).sub);
+        if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw new Error('Sub inválido');
+    } catch {
+        throw new HttpError(401, 'La sesión no es válida o ha expirado.');
     }
-
-};
+    const usuario = await UserModel.buscarPorId(id);
+    if (!usuario || usuario.estado !== 'Activo' || !['Cliente', 'Empleado', 'Administrador'].includes(usuario.rol)) {
+        throw new HttpError(401, 'La sesión no es válida.');
+    }
+    req.usuario = usuario;
+    next();
+}
 
 const authorizeRoles = (...roles) => (req, res, next) => {
-    if (!roles.includes(req.usuario.rol)) {
-        return res.status(403).json({
-            success: false,
-            message: 'No tienes permisos para realizar esta acción.'
-        });
-    }
-
+    if (!roles.includes(req.usuario.rol)) throw new HttpError(403, 'No tienes permisos para realizar esta acción.');
     next();
 };
 
-module.exports = {
-    authenticate,
-    authorizeRoles
-};
+module.exports = { authenticate, authorizeRoles };

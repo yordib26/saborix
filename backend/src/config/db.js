@@ -1,5 +1,5 @@
 const { Pool } = require('pg');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const pool = new Pool({
     host: process.env.PG_HOST,
@@ -9,13 +9,24 @@ const pool = new Pool({
     database: process.env.PG_DATABASE
 });
 
-pool.connect()
-    .then(() => {
-        console.log(' PostgreSQL conectado');
-    })
-    .catch((err) => {
-        console.error(' Error al conectar PostgreSQL');
-        console.error(err.message);
-    });
+pool.enTransaccion = async (operacion) => {
+    const cliente = await pool.connect();
+    let descartar = false;
+    try {
+        await cliente.query('BEGIN');
+        const resultado = await operacion(cliente);
+        await cliente.query('COMMIT');
+        return resultado;
+    } catch (error) {
+        try {
+            await cliente.query('ROLLBACK');
+        } catch {
+            descartar = true;
+        }
+        throw error;
+    } finally {
+        cliente.release(descartar);
+    }
+};
 
 module.exports = pool;

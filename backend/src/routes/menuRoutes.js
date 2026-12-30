@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const MenuController = require('../controllers/menuController');
-const { authenticate } = require('../middleware/authMiddleware');
+const { authenticate, authorizeRoles } = require('../middleware/authMiddleware');
 
 // Obtener productos
 router.get(
@@ -22,6 +22,7 @@ router.get(
 router.post(
     '/',
     authenticate,
+    authorizeRoles('Administrador'),
     MenuController.crear
 );
 
@@ -29,6 +30,7 @@ router.post(
 router.put(
     '/:id',
     authenticate,
+    authorizeRoles('Administrador'),
     MenuController.actualizar
 );
 
@@ -36,6 +38,7 @@ router.put(
 router.delete(
     '/:id',
     authenticate,
+    authorizeRoles('Administrador'),
     MenuController.eliminar
 );
 
