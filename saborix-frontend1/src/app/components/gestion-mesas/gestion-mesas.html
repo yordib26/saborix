@@ -1,0 +1,75 @@
+<app-menu></app-menu>
+
+<div class="page">
+    <h1>Gestión de Mesas</h1>
+
+    <div class="card">
+        <h2>Registrar nueva mesa</h2>
+
+        <div class="grid grid-4">
+            <div>
+                <label>Número</label>
+                <input type="number" [(ngModel)]="nuevaMesa.numero">
+            </div>
+
+            <div>
+                <label>Capacidad</label>
+                <input type="number" [(ngModel)]="nuevaMesa.capacidad">
+            </div>
+
+            <div>
+                <label>Área</label>
+                <select [(ngModel)]="nuevaMesa.area">
+                    <option>Salón Principal</option>
+                    <option>Terraza</option>
+                    <option>VIP</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Estado</label>
+                <select [(ngModel)]="nuevaMesa.estado">
+                    <option>Disponible</option>
+                    <option>Reservada</option>
+                    <option>Ocupada</option>
+                </select>
+            </div>
+        </div>
+
+        <br>
+
+        <button class="btn" (click)="agregarMesa()">+ Nueva mesa</button>
+    </div>
+
+    <br>
+
+    <div class="card">
+        <h2>Mesas registradas</h2>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Mesa</th>
+                    <th>Capacidad</th>
+                    <th>Área</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @for (mesa of mesas; track mesa.numero) {
+                <tr>
+                    <td>Mesa {{ mesa.numero }}</td>
+                    <td>{{ mesa.capacidad }} personas</td>
+                    <td>{{ mesa.area }}</td>
+                    <td>
+                        <span class="badge" [class.ok]="mesa.estado === 'Disponible'" [class.warn]="mesa.estado === 'Reservada'" [class.danger]="mesa.estado === 'Ocupada'">
+                            {{ mesa.estado }}
+                        </span>
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

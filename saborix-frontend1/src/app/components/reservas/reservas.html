@@ -1,0 +1,138 @@
+<app-menu></app-menu>
+
+<div class="page">
+    @if (auth.esEmpleado()) {
+    <div class="employee-hero">
+        <div>
+            <p class="eyebrow">Panel de empleado</p>
+            <h1>Bienvenido, {{ usuario?.nombre }}</h1>
+            <p>Gestiona reservas, mesas y pagos del restaurante SABORIX.</p>
+        </div>
+
+        <div class="employee-badge">
+            <span>Turno activo</span>
+            <strong>Hoy</strong>
+        </div>
+    </div>
+
+    <div class="grid grid-4">
+        <div class="stat employee-stat">
+            <span>📅</span>
+            <h3>{{ reservasVisibles.length }}</h3>
+            <p>Reservas registradas</p>
+        </div>
+
+        <div class="stat employee-stat">
+            <span>🪑</span>
+            <h3>6</h3>
+            <p>Mesas activas</p>
+        </div>
+
+        <div class="stat employee-stat">
+            <span>⏰</span>
+            <h3>3</h3>
+            <p>Pendientes</p>
+        </div>
+
+        <div class="stat employee-stat">
+            <span>💳</span>
+            <h3>Pagos</h3>
+            <p>Control de caja</p>
+        </div>
+    </div>
+
+    <br>
+
+    <div class="grid grid-3">
+        <div class="card action-card" routerLink="/disponibilidad-mesas">
+            <div class="action-icon">🔍</div>
+            <h3>Buscar disponibilidad</h3>
+            <p>Revisa mesas libres para crear una reserva.</p>
+        </div>
+
+        <div class="card action-card" routerLink="/pagos">
+            <div class="action-icon">💳</div>
+            <h3>Registrar pagos</h3>
+            <p>Consulta pagos pendientes y confirmados.</p>
+        </div>
+
+        <div class="card action-card" routerLink="/gestion-mesas">
+            <div class="action-icon">🪑</div>
+            <h3>Gestionar mesas</h3>
+            <p>Actualiza áreas, capacidad y estado de mesas.</p>
+        </div>
+    </div>
+
+    <br>
+    }
+
+    <h1>
+        @if (auth.esCliente()) {
+        Mis reservas
+        } @else if (auth.esAdmin()) {
+        Gestión de reservas
+        } @else {
+        Reservas del restaurante
+        }
+    </h1>
+
+    @if (auth.esCliente()) {
+    <div class="card">
+        <h2>¿Quieres hacer una nueva reserva?</h2>
+        <p>Primero busca disponibilidad de mesas y selecciona una mesa.</p>
+
+        <button class="btn" routerLink="/disponibilidad-mesas">
+            Buscar mesa disponible
+        </button>
+    </div>
+
+    <br>
+    }
+
+    <div class="card">
+        <div class="table-header">
+            <div>
+                <h2>Reservas registradas</h2>
+                <p>Consulta el estado de cada reserva.</p>
+            </div>
+
+            @if (auth.esEmpleado()) {
+            <button class="btn" routerLink="/disponibilidad-mesas">
+                + Nueva reserva
+            </button>
+            }
+        </div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Personas</th>
+                    <th>Mesa</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @for (reserva of reservasVisibles; track reserva.id) {
+                <tr>
+                    <td>{{ reserva.id }}</td>
+                    <td>{{ reserva.cliente }}</td>
+                    <td>{{ reserva.fecha }}</td>
+                    <td>{{ reserva.hora }}</td>
+                    <td>{{ reserva.personas }}</td>
+                    <td>{{ reserva.mesa }}</td>
+                    <td>
+                        <span class="badge" [class.ok]="reserva.estado === 'Confirmada'" [class.warn]="reserva.estado === 'Pendiente'" [class.danger]="reserva.estado === 'Cancelada'">
+                            {{ reserva.estado }}
+                        </span>
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

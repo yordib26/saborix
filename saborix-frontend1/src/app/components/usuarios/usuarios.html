@@ -1,0 +1,363 @@
+<app-menu></app-menu>
+
+<div class="page">
+    @if (!auth.esAdmin()) {
+    <div class="profile-cover">
+        <div class="profile-avatar">
+            {{ usuarioActual?.nombre?.charAt(0) || 'U' }}
+        </div>
+
+        <div>
+            <h1>{{ usuarioActual?.nombre }}</h1>
+            <p>{{ usuarioActual?.correo }}</p>
+
+            <span class="badge text-bg-success">
+                {{ usuarioActual?.rol }}
+            </span>
+        </div>
+    </div>
+
+    <div class="container-fluid mt-4">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 profile-card">
+                    <div class="card-body text-center">
+                        <div class="avatar-big">
+                            {{ usuarioActual?.nombre?.charAt(0) || 'U' }}
+                        </div>
+
+                        <h3 class="mt-3">{{ usuarioActual?.nombre }}</h3>
+                        <p class="text-muted">{{ usuarioActual?.correo }}</p>
+
+                        <span class="badge text-bg-success">
+                            Cuenta activa
+                        </span>
+
+                        <br><br>
+
+                        <button class="btn btn-success" (click)="activarEdicionPerfil()">
+                            Editar perfil
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 profile-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3>Información personal</h3>
+
+                            @if (!editandoPerfil) {
+                            <button class="btn btn-outline-success btn-sm" (click)="activarEdicionPerfil()">
+                                Editar
+                            </button>
+                            }
+                        </div>
+
+                        @if (!editandoPerfil) {
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <label>Nombre</label>
+                                <input class="form-control" [value]="usuarioActual?.nombre" readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Correo</label>
+                                <input class="form-control" [value]="usuarioActual?.correo" readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Rol</label>
+                                <input class="form-control" [value]="usuarioActual?.rol" readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Estado</label>
+                                <input class="form-control" value="Activo" readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Teléfono</label>
+                                <input class="form-control" [value]="buscarUsuarioActual()?.telefono || 'Sin teléfono'" readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Dirección</label>
+                                <input class="form-control" [value]="buscarUsuarioActual()?.direccion || 'Sin dirección'" readonly>
+                            </div>
+                        </div>
+                        }
+
+                        @if (editandoPerfil) {
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <label>Nombre</label>
+                                <input class="form-control" [(ngModel)]="perfilEditado.nombre">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Correo</label>
+                                <input class="form-control" [(ngModel)]="perfilEditado.correo">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Teléfono</label>
+                                <input class="form-control" [(ngModel)]="perfilEditado.telefono">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Dirección</label>
+                                <input class="form-control" [(ngModel)]="perfilEditado.direccion">
+                            </div>
+
+                            <div class="col-12 d-flex gap-2 justify-content-end">
+                                <button class="btn btn-outline-secondary" (click)="cancelarEdicionPerfil()">
+                                    Cancelar
+                                </button>
+
+                                <button class="btn btn-success" (click)="guardarPerfil()">
+                                    Guardar cambios
+                                </button>
+                            </div>
+                        </div>
+                        }
+
+                        <hr>
+
+                        @if (auth.esEmpleado()) {
+                        <h4>Panel del empleado</h4>
+                        <p class="text-muted">
+                            Desde aquí puedes revisar tu información, atender reservas y gestionar pagos.
+                        </p>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="mini-box">
+                                    <span>📅</span>
+                                    <b>Reservas</b>
+                                    <small>Atención diaria</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="mini-box">
+                                    <span>💳</span>
+                                    <b>Pagos</b>
+                                    <small>Caja y cobros</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="mini-box">
+                                    <span>🪑</span>
+                                    <b>Mesas</b>
+                                    <small>Disponibilidad</small>
+                                </div>
+                            </div>
+                        </div>
+                        }
+
+                        @if (auth.esCliente()) {
+                        <h4>Actividad del cliente</h4>
+                        <p class="text-muted">
+                            Consulta tus reservas, pagos pendientes y nuevas disponibilidades.
+                        </p>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="mini-box">
+                                    <span>🪑</span>
+                                    <b>Mesas</b>
+                                    <small>Buscar reserva</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="mini-box">
+                                    <span>📋</span>
+                                    <b>Mis reservas</b>
+                                    <small>Historial personal</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="mini-box">
+                                    <span>💳</span>
+                                    <b>Mis pagos</b>
+                                    <small>Pagos pendientes</small>
+                                </div>
+                            </div>
+                        </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+
+    @if (auth.esAdmin()) {
+    <div class="admin-header">
+        <div>
+            <p class="eyebrow">Administrador</p>
+            <h1>Gestión de usuarios</h1>
+            <p>Administra clientes, empleados y administradores del sistema.</p>
+        </div>
+
+        <div class="admin-profile">
+            <div class="profile-avatar small">
+                {{ usuarioActual?.nombre?.charAt(0) || 'A' }}
+            </div>
+
+            <div>
+                <b>{{ usuarioActual?.nombre }}</b>
+                <p>{{ usuarioActual?.correo }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h3>Crear empleado o administrador</h3>
+
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label>Nombre</label>
+                    <input class="form-control" [(ngModel)]="nuevoUsuario.nombre">
+                </div>
+
+                <div class="col-md-3">
+                    <label>Correo</label>
+                    <input class="form-control" [(ngModel)]="nuevoUsuario.correo">
+                </div>
+
+                <div class="col-md-2">
+                    <label>Contraseña</label>
+                    <input class="form-control" type="password" [(ngModel)]="nuevoUsuario.password">
+                </div>
+
+                <div class="col-md-2">
+                    <label>Rol</label>
+                    <select class="form-select" [(ngModel)]="nuevoUsuario.rol">
+                        <option>Empleado</option>
+                        <option>Administrador</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label>Estado</label>
+                    <select class="form-select" [(ngModel)]="nuevoUsuario.estado">
+                        <option>Activo</option>
+                        <option>Inactivo</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label>Teléfono</label>
+                    <input class="form-control" [(ngModel)]="nuevoUsuario.telefono">
+                </div>
+
+                <div class="col-md-6">
+                    <label>Dirección</label>
+                    <input class="form-control" [(ngModel)]="nuevoUsuario.direccion">
+                </div>
+            </div>
+
+            <button class="btn btn-success mt-3" (click)="agregarUsuario()">
+                Crear usuario
+            </button>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h3>Empleados y administradores</h3>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-success">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Correo</th>
+                            <th>Teléfono</th>
+                            <th>Dirección</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (usuario of empleados; track usuario.correo) {
+                        <tr>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="table-avatar">
+                                        {{ usuario.nombre.charAt(0) }}
+                                    </div>
+                                    <b>{{ usuario.nombre }}</b>
+                                </div>
+                            </td>
+
+                            <td>{{ usuario.correo }}</td>
+                            <td>{{ usuario.telefono || '-' }}</td>
+                            <td>{{ usuario.direccion || '-' }}</td>
+                            <td>{{ usuario.rol }}</td>
+                            <td>
+                                <span class="badge" [class.text-bg-success]="usuario.estado === 'Activo'" [class.text-bg-danger]="usuario.estado === 'Inactivo'">
+                                    {{ usuario.estado }}
+                                </span>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <h3>Clientes registrados</h3>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-warning">
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Correo</th>
+                            <th>Teléfono</th>
+                            <th>Dirección</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (usuario of clientes; track usuario.correo) {
+                        <tr>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="table-avatar">
+                                        {{ usuario.nombre.charAt(0) }}
+                                    </div>
+                                    <b>{{ usuario.nombre }}</b>
+                                </div>
+                            </td>
+
+                            <td>{{ usuario.correo }}</td>
+                            <td>{{ usuario.telefono || '-' }}</td>
+                            <td>{{ usuario.direccion || '-' }}</td>
+                            <td>
+                                <span class="badge" [class.text-bg-success]="usuario.estado === 'Activo'" [class.text-bg-danger]="usuario.estado === 'Inactivo'">
+                                    {{ usuario.estado }}
+                                </span>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    }
+</div>

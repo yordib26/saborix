@@ -1,0 +1,34 @@
+<div class="page">
+    <div class="login-box">
+        <div class="hero">
+            <div class="logo">🍽️ SABORIX</div>
+            <h1>Registro rápido</h1>
+            <p>Solo para clientes.</p>
+        </div>
+
+        <div class="card">
+            <h2>Crear cuenta cliente</h2>
+
+            <label>Nombre</label>
+            <input [(ngModel)]="nombre">
+
+            <br><br>
+
+            <label>Correo</label>
+            <input [(ngModel)]="correo" type="email">
+
+            <br><br>
+
+            <label>Contraseña</label>
+            <input [(ngModel)]="password" type="password">
+
+            <br><br>
+
+            <button class="btn" (click)="registrar()">Registrarme</button>
+
+            <p>
+                <a routerLink="/login">Volver al login</a>
+            </p>
+        </div>
+    </div>
+</div>

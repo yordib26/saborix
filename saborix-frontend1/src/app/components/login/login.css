@@ -1,0 +1,104 @@
+/* Usa el diseño global de src/styles.css */
+.login-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.1fr 420px;
+    gap: 40px;
+    align-items: center;
+    padding: 40px 70px;
+    background: #fff8ec;
+}
+
+.login-left {
+    text-align: center;
+}
+
+.logo-img {
+    max-width: 420px;
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.eslogan-img {
+    max-width: 520px;
+    width: 100%;
+    border-radius: 22px;
+    margin-top: 20px;
+}
+
+.login-left h1 {
+    color: #176b23;
+    font-size: 42px;
+    font-weight: 900;
+    margin: 10px 0;
+}
+
+.login-card {
+    background: white;
+    padding: 35px;
+    border-radius: 22px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, .12);
+    border: 1px solid #eadfca;
+}
+
+.login-card h2 {
+    margin: 0;
+    color: #2b2118;
+    font-size: 30px;
+}
+
+.login-card p {
+    color: #6b6258;
+    margin-bottom: 22px;
+}
+
+.login-card label {
+    display: block;
+    margin-top: 16px;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.login-card input,
+.login-card select {
+    width: 100%;
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px solid #ddd2bf;
+    font-size: 15px;
+}
+
+.btn-login {
+    width: 100%;
+    margin-top: 25px;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: #176b23;
+    color: white;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.btn-login:hover {
+    background: #0f4d18;
+}
+
+.registro {
+    text-align: center;
+    margin-top: 18px;
+}
+
+.registro a {
+    color: #176b23;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+@media(max-width: 900px) {
+    .login-page {
+        grid-template-columns: 1fr;
+        padding: 25px;
+    }
+}

@@ -1,0 +1,40 @@
+<app-menu></app-menu>
+
+<div class="page">
+    @if (auth.esAdmin()) {
+    <h1>Historial de clientes</h1>
+
+    <div class="card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Detalle</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @for (item of historial; track item.fecha + item.detalle) {
+                <tr>
+                    <td>{{ item.cliente }}</td>
+                    <td>{{ item.detalle }}</td>
+                    <td>{{ item.fecha }}</td>
+                    <td>
+                        <span class="badge" [class.ok]="item.estado === 'Confirmada' || item.estado === 'Pagado'" [class.warn]="item.estado === 'Pendiente'">
+                            {{ item.estado }}
+                        </span>
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    } @else {
+    <div class="card">
+        <h2>Acceso no permitido</h2>
+        <p>El historial de clientes solo lo puede ver el administrador.</p>
+    </div>
+    }
+</div>

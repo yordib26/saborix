@@ -1,0 +1,30 @@
+<div class="login-page">
+    <div class="login-left">
+        <img src="/eslogan.png" alt="Eslogan Saborix" class="eslogan-img">
+    </div>
+
+    <div class="login-card">
+        <h2>Iniciar sesión</h2>
+        <p>Ingresa con tu cuenta para continuar</p>
+
+        <label>Rol</label>
+        <select [(ngModel)]="rol">
+            <option value="cliente">Cliente</option>
+            <option value="empleado">Empleado</option>
+            <option value="admin">Administrador</option>
+        </select>
+
+        <label>Correo electrónico</label>
+        <input [(ngModel)]="correo" type="email" placeholder="correo@example.test">
+
+        <label>Contraseña</label>
+        <input [(ngModel)]="password" type="password" placeholder="********">
+
+        <button class="btn-login" (click)="ingresar()">Ingresar</button>
+
+        <p class="registro">
+            ¿No tienes cuenta?
+            <a routerLink="/registro">Regístrate aquí</a>
+        </p>
+    </div>
+</div>

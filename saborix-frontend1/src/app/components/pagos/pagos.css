@@ -1,0 +1,16 @@
+.payment-card {
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.table th {
+    font-size: 14px;
+}
+
+.table td {
+    font-size: 14px;
+}
+
+.alert {
+    border-radius: 12px;
+}

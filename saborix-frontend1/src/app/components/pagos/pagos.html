@@ -1,0 +1,141 @@
+<app-menu></app-menu>
+
+<div class="page">
+    <div class="container-fluid">
+        <h1 class="mb-4">
+            @if (auth.esCliente()) {
+            Mis pagos
+            } @else {
+            Gestión de pagos
+            }
+        </h1>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <h4 class="mb-3">Pagos registrados</h4>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-success">
+                            <tr>
+                                <th>ID Pago</th>
+                                <th>Cliente</th>
+                                <th>Reserva</th>
+                                <th>Monto</th>
+                                <th>Método</th>
+                                <th>Estado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @for (pago of pagosVisibles; track pago.id) {
+                            <tr>
+                                <td>{{ pago.id }}</td>
+                                <td>{{ pago.cliente }}</td>
+                                <td>{{ pago.reserva }}</td>
+                                <td><b>{{ pago.monto }}</b></td>
+                                <td>{{ pago.metodo }}</td>
+                                <td>
+                                    <span class="badge" [class.text-bg-success]="pago.estado === 'Pagado'" [class.text-bg-warning]="pago.estado === 'Pendiente'">
+                                        {{ pago.estado }}
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (auth.esCliente() && pago.estado === 'Pendiente') {
+                                    <button class="btn btn-success btn-sm" (click)="abrirFormulario(pago)">
+                                        Pagar ahora
+                                    </button>
+                                    } @else {
+                                    <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        @if (mostrarFormulario && pagoSeleccionado) {
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="card shadow-lg border-0 payment-card">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0">Formulario de pago</h4>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            Vas a pagar la reserva
+                            <b>{{ pagoSeleccionado.reserva }}</b>
+                            por un valor de
+                            <b>{{ pagoSeleccionado.monto }}</b>.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Método de pago</label>
+                            <select class="form-select" [(ngModel)]="datosPago.metodo">
+                                <option>Tarjeta</option>
+                                <option>Transferencia</option>
+                                <option>Efectivo</option>
+                            </select>
+                        </div>
+
+                        @if (datosPago.metodo === 'Tarjeta') {
+                        <div class="mb-3">
+                            <label class="form-label">Titular de la tarjeta</label>
+                            <input class="form-control" [(ngModel)]="datosPago.titular" placeholder="Nombre como aparece en la tarjeta">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Número de tarjeta</label>
+                            <input class="form-control" [(ngModel)]="datosPago.numeroTarjeta" maxlength="16" placeholder="0000 0000 0000 0000">
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Vencimiento</label>
+                                <input class="form-control" [(ngModel)]="datosPago.vencimiento" placeholder="MM/AA">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">CVV</label>
+                                <input class="form-control" [(ngModel)]="datosPago.cvv" maxlength="4" placeholder="123">
+                            </div>
+                        </div>
+                        }
+
+                        @if (datosPago.metodo === 'Transferencia') {
+                        <div class="alert alert-warning">
+                            Realiza la transferencia a la cuenta:
+                            <br>
+                            <b>Banco Saborix ? transferencia simulada</b>
+                            <br>
+                            Luego presiona confirmar pago.
+                        </div>
+                        }
+
+                        @if (datosPago.metodo === 'Efectivo') {
+                        <div class="alert alert-secondary">
+                            El pago será registrado como pago en efectivo en caja.
+                        </div>
+                        }
+
+                        <div class="d-flex gap-2 justify-content-end">
+                            <button class="btn btn-outline-secondary" (click)="cancelarPago()">
+                                Cancelar
+                            </button>
+
+                            <button class="btn btn-success" (click)="confirmarPago()">
+                                Confirmar pago
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+</div>

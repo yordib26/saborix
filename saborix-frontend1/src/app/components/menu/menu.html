@@ -1,0 +1,30 @@
+<div class="navbar">
+    <div class="logo">
+     <img src="logo.png" alt="Logo Saborix">
+</div>
+    <nav>
+        @if (auth.esCliente()) {
+        <a routerLink="/disponibilidad-mesas">Mesas</a>
+        <a routerLink="/reservas">Mis reservas</a>
+        <a routerLink="/pagos">Mis pagos</a>
+        }
+
+        @if (auth.esEmpleado()) {
+        <a routerLink="/reservas">Panel empleado</a>
+        <a routerLink="/disponibilidad-mesas">Mesas</a>
+        <a routerLink="/pagos">Pagos</a>
+        <a routerLink="/gestion-mesas">Gestión mesas</a>
+        <a routerLink="/estadisticas">Reportes</a>
+        <a routerLink="/usuarios">Mi perfil</a>
+        }
+
+        @if (auth.esAdmin()) {
+        <a routerLink="/usuarios">Usuarios</a>
+        <a routerLink="/gestion-mesas">Gestión mesas</a>
+        <a routerLink="/historial">Historial clientes</a>
+        <a routerLink="/estadisticas">Reportes</a>
+        }
+
+        <button class="btn" (click)="salir()">Salir</button>
+    </nav>
+</div>

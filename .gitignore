@@ -1,0 +1,23 @@
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+.pgpass
+pgpass.conf
+*.pem
+*.key
+
+# Dependencias, compilados y cachés
+node_modules/
+.angular/
+dist/
+coverage/
+*.log
+
+# Archivos de entrada y datos locales
+Usuarios.txt
+BD_Saborix.txt
+*.dump
+*.backup
+*.apk
+*.zip
