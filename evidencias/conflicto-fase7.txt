@@ -1,1 +1,1 @@
-Guía de verificación: comprobar el estado de la API.
+Guía de verificación: comprobar el estado de la API y el registro de la decisión.
