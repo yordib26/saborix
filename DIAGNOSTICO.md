@@ -1,4 +1,4 @@
-# SABORIX — Registro de la etapa A
+# SABORIX — Diagnóstico inicial
 
 **Fecha de verificación:** 30 de diciembre de 2026 · **Entorno:** Windows local
 
@@ -11,7 +11,7 @@
 | `../Proyecto saborix.zip` | Contiene `backend (2).zip`, `saborix-frontend1.zip` y, dentro de la carpeta exterior `saborix-frontend1/`, copias sueltas `backend/` y `saborix-frontend1/`, documentación `docs/ingenieria/` de las fases 1 a 3 y el APK. |
 | `../BD_Saborix.txt` y `../Usuarios.txt` | Están junto al ZIP. El primero contiene esquema y datos originales; el segundo se conservó fuera de la copia de trabajo. |
 | `SABORIX_Buffet_Estaciones.apk` | Localizado dentro del ZIP principal. No se encontró un proyecto fuente móvil en los archivos entregados. |
-| `backend/` y `saborix-frontend1/` | Se extrajeron las copias sueltas, confirmadas por el responsable como base oficial. Las copias de los ZIP internos se extrajeron a `%LOCALAPPDATA%\Temp\opencode\saborix-etapa-a-zip`. Se excluyeron dependencias empacadas, cachés y las configuraciones `.env` originales. |
+| `backend/` y `saborix-frontend1/` | Se extrajeron las copias sueltas, confirmadas por el responsable como base oficial. Las copias de los ZIP internos se extrajeron a una carpeta temporal de comparación. Se excluyeron dependencias empacadas, cachés y las configuraciones `.env` originales. |
 
 **Verificación.** Comparación byte a byte excluyendo dependencias, cachés y compilados:
 
@@ -24,11 +24,11 @@
 
 ## Paso 02 — Preparar herramientas y base de datos · COMPLETADO
 
-**Actividad y archivos.** Se verificaron Node.js `24.14.1`, npm `11.19.0`, Git `2.52.0.windows.1` y PostgreSQL `18.3`. Se revisaron los `package.json` y `package-lock.json` de backend y frontend. Se creó un clúster de laboratorio separado, con autenticación SCRAM y escucha en `127.0.0.1:55432`; la base es `saborix_etapa_a`. El servicio PostgreSQL existente en el puerto `5432` no se usó. `database/schema.sql` conserva los diez `CREATE TABLE` del archivo original. Se omitieron la creación de la base original y sus `INSERT`; tampoco se importó `Usuarios.txt`. Se configuró `backend/.env` con credenciales generadas para laboratorio y se añadió `backend/.env.example` con los campos secretos vacíos.
+**Actividad y archivos.** Se verificaron Node.js `24.14.1`, npm `11.19.0`, Git `2.52.0.windows.1` y PostgreSQL `18.3`. Se revisaron los `package.json` y `package-lock.json` de backend y frontend. Se creó un clúster de laboratorio separado, con autenticación SCRAM y escucha en `127.0.0.1:55432`. El servicio PostgreSQL existente en el puerto `5432` no se usó. `database/schema.sql` conserva los diez `CREATE TABLE` del archivo original. Se omitieron la creación de la base original y sus `INSERT`; tampoco se importó `Usuarios.txt`. Se configuró `backend/.env` con credenciales generadas para laboratorio y se añadió `backend/.env.example` con los campos secretos vacíos.
 
-**Pruebas y resultados.** `npm ci --no-audit --no-fund` instaló 127 paquetes en cada backend y 486 en cada frontend, sin alterar los lockfiles. npm advirtió de scripts de instalación de `bcrypt` y paquetes de construcción de Angular que no figuran en `allowScripts`; el arranque y la compilación se comprobaron después. `psql -v ON_ERROR_STOP=1 --single-transaction -f database/schema.sql` creó las diez tablas en `saborix_etapa_a`; la consulta de control dio diez tablas públicas. Después del diagnóstico, `usuarios`, `mesas`, `reservas` y `pagos` seguían con cero filas.
+**Pruebas y resultados.** `npm ci --no-audit --no-fund` instaló 127 paquetes en cada backend y 486 en cada frontend, sin alterar los lockfiles. npm advirtió de scripts de instalación de `bcrypt` y paquetes de construcción de Angular que no figuran en `allowScripts`; el arranque y la compilación se comprobaron después. `psql -v ON_ERROR_STOP=1 --single-transaction -f database/schema.sql` creó las diez tablas en la base de laboratorio; la consulta de control dio diez tablas públicas. Después del diagnóstico, `usuarios`, `mesas`, `reservas` y `pagos` seguían con cero filas.
 
-**Evidencia.** `database/schema.sql`, `backend/.env.example` y clúster local en `%LOCALAPPDATA%\Temp\opencode\saborix-etapa-a-pg`. **Commit:** ninguno. **Pendientes del paso:** ninguno.
+**Evidencia.** `database/schema.sql`, `backend/.env.example` y clúster local de laboratorio. **Commit:** ninguno. **Pendientes del paso:** ninguno.
 
 ## Paso 03 — Ejecutar y diagnosticar el estado inicial · COMPLETADO
 
@@ -43,9 +43,9 @@
 | Angular: `npm run build` | Compila y prerenderiza 11 rutas. Advertencia: el paquete inicial mide `539,99 kB`, frente al presupuesto de `500 kB`. | Mismo resultado. |
 | Angular: `npm test -- --watch=false` | Falla antes de ejecutar casos: `TS2688`, no encuentra los tipos de Jasmine. | Mismo resultado. |
 
-**Archivos y evidencia.** El código de la aplicación se probó tal como llegó. Los registros de arranque están en `%LOCALAPPDATA%\Temp\opencode\saborix-etapa-a-evidencia` (`suelta-api.log`, `suelta-web.log`, `zip-api.log`, `zip-web.log`). Las respuestas HTTP de Angular acreditan que sirve las rutas; no demuestran que los flujos funcionen. **Commit:** ninguno.
+**Archivos y evidencia.** El código de la aplicación se probó tal como llegó. Los registros de arranque se conservaron localmente (`suelta-api.log`, `suelta-web.log`, `zip-api.log`, `zip-web.log`). Las respuestas HTTP de Angular acreditan que sirve las rutas; no demuestran que los flujos funcionen. **Commit:** ninguno.
 
-**Pendientes.** Reservar para `INC-04` la alineación del backend y el esquema; para `INC-05`, la verificación de autenticación. Quedan sin verificar los flujos autenticados y la persistencia de pagos e historial. Registrar el fallo de la configuración de pruebas Angular para corregirlo antes de la verificación de la etapa B.
+**Pendientes.** Reservar para `INC-04` la alineación del backend y el esquema; para `INC-05`, la verificación de autenticación. Quedan sin verificar los flujos autenticados y la persistencia de pagos e historial. Registrar el fallo de la configuración de pruebas Angular para corregirlo antes de la verificación de las correcciones web.
 
 ## Paso 04 — Preparar el repositorio Git inicial · COMPLETADO
 
@@ -57,6 +57,6 @@
 
 **Commit inicial:** [`6d42214a00670f5ea8835e1256c8d084f8a19e68`](https://github.com/yordib26/saborix/commit/6d42214a00670f5ea8835e1256c8d084f8a19e68) — `chore: importar proyecto SABORIX inicial`. Autor confirmado: Yordi Saúl Benites Campoverde, con el correo `noreply` de la cuenta nueva.
 
-**Acceso confirmado.** El responsable pidió mantener el repositorio privado por ahora. Se verificó que no hay colaboradores directos aparte del propietario ni invitaciones pendientes.
+**Acceso confirmado.** Durante el diagnóstico, el responsable pidió mantener privado el repositorio. Se verificó que no hay colaboradores directos aparte del propietario ni invitaciones pendientes.
 
 **Pendientes del paso:** ninguno. Crear `develop` solo si el equipo lo necesita y usar ramas `feature/ID-descripcion` y `hotfix/ID` al abrir los cambios correspondientes. El commit inicial no equivale a LB-1.0.
