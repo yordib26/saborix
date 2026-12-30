@@ -47,14 +47,16 @@
 
 **Pendientes.** Reservar para `INC-04` la alineación del backend y el esquema; para `INC-05`, la verificación de autenticación. Quedan sin verificar los flujos autenticados y la persistencia de pagos e historial. Registrar el fallo de la configuración de pruebas Angular para corregirlo antes de la verificación de la etapa B.
 
-## Paso 04 — Preparar el repositorio Git inicial · BLOQUEADO
+## Paso 04 — Preparar el repositorio Git inicial · COMPLETADO
 
 **Actividad y archivos.** Se inicializó Git local en `SABORIX-trabajo/` con `main` como rama inicial y se añadió `.gitignore`. Se creó el repositorio privado [`yordib26/saborix`](https://github.com/yordib26/saborix) en la cuenta nueva y se conectó como `origin`. En `backend/hash.js` se sustituyó la contraseña literal por la variable local `SABORIX_HASH_PASSWORD`. En Angular se retiraron las cuentas con contraseñas precargadas de `auth.service.ts`; el registro local sigue disponible. Se utilizaron ejemplos sintéticos en `reserva.service.ts`, `usuarios.ts`, `historial.ts` y los formularios de acceso y disponibilidad. El texto de transferencia de `pagos.html` ya no muestra un número de cuenta.
 
 **Pruebas y resultados.** `git status`, `git check-ignore`, `git ls-files --others --exclude-standard` y `git remote` confirmaron que se excluyen `.env`, dependencias, cachés, compilados, APK y archivos originales de datos, mientras `backend/.env.example` se puede versionar. Tras el saneamiento, `npm run build` compiló Angular (11 rutas prerenderizadas; se mantiene la advertencia de tamaño). Se verificó que el script de hash rechaza la variable ausente y genera un hash válido cuando recibe un valor de prueba. Si los secretos de los archivos originales se usaron fuera de demostración, sus responsables deben rotarlos.
 
-**Evidencia:** `SABORIX-trabajo/.git/` y `SABORIX-trabajo/.gitignore`. Se revisaron y prepararon 104 archivos para el primer commit, sin coincidencias con las credenciales originales comprobadas ni archivos excluidos. `gh repo view` confirmó que el repositorio remoto es privado y está vacío, con permiso de administración para la cuenta autenticada. **Commit:** ninguno.
+**Evidencia:** `SABORIX-trabajo/.git/` y `SABORIX-trabajo/.gitignore`. Se revisaron los 104 archivos del primer commit, sin coincidencias con las credenciales originales comprobadas ni archivos excluidos. Se publicó `main` y se verificó mediante la API de GitHub que su commit coincidía con el local.
+
+**Commit inicial:** [`6d42214a00670f5ea8835e1256c8d084f8a19e68`](https://github.com/yordib26/saborix/commit/6d42214a00670f5ea8835e1256c8d084f8a19e68) — `chore: importar proyecto SABORIX inicial`. Autor confirmado: Yordi Saúl Benites Campoverde, con el correo `noreply` de la cuenta nueva.
 
 **Acceso confirmado.** El responsable pidió mantener el repositorio privado por ahora. Se verificó que no hay colaboradores directos aparte del propietario ni invitaciones pendientes.
 
-**Pendientes.** Confirmar nombre y correo del autor para el commit inicial y publicar `main`. Crear `develop` solo si el equipo lo necesita y usar ramas `feature/ID-descripcion` y `hotfix/ID` al abrir los cambios correspondientes. El commit inicial no equivale a LB-1.0.
+**Pendientes del paso:** ninguno. Crear `develop` solo si el equipo lo necesita y usar ramas `feature/ID-descripcion` y `hotfix/ID` al abrir los cambios correspondientes. El commit inicial no equivale a LB-1.0.
