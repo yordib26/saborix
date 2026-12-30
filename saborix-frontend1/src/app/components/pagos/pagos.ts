@@ -1,98 +1,47 @@
-import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Menu } from '../menu/menu';
-import { AuthService } from '../../services/auth.service';
-import { ReservaService } from '../../services/reserva.service';
+import { AuthService, mensajeError } from '../../services/auth.service';
+import { Pago, ReservaService } from '../../services/reserva.service';
 
 @Component({
   selector: 'app-pagos',
-  standalone: true,
-  imports: [RouterModule, FormsModule, Menu],
+  imports: [FormsModule, Menu],
   templateUrl: './pagos.html',
   styleUrl: './pagos.css'
 })
-export class Pagos {
-  usuario: any;
-  pagoSeleccionado: any = null;
-  mostrarFormulario = false;
+export class Pagos implements OnInit {
+  readonly pagos = signal<Pago[]>([]);
+  readonly seleccionado = signal<Pago | null>(null);
+  readonly error = signal('');
+  readonly enviando = signal(false);
+  metodo = 'Tarjeta';
 
-  datosPago = {
-    titular: '',
-    numeroTarjeta: '',
-    vencimiento: '',
-    cvv: '',
-    metodo: 'Tarjeta'
-  };
+  constructor(public auth: AuthService, private servicio: ReservaService) {}
 
-  constructor(
-    public auth: AuthService,
-    public reservaService: ReservaService
-  ) {
-    this.usuario = this.auth.obtenerUsuario();
+  ngOnInit() {
+    if (this.auth.obtenerUsuario()) void this.cargar();
   }
 
-  get pagosVisibles() {
-    if (this.auth.esCliente()) {
-      return this.reservaService.pagos.filter(
-        p => p.correo === this.usuario?.correo
-      );
-    }
-
-    return this.reservaService.pagos;
-  }
-
-  abrirFormulario(pago: any) {
-    this.pagoSeleccionado = pago;
-    this.mostrarFormulario = true;
-    this.datosPago = {
-      titular: this.usuario?.nombre || '',
-      numeroTarjeta: '',
-      vencimiento: '',
-      cvv: '',
-      metodo: 'Tarjeta'
-    };
-  }
-
-  cancelarPago() {
-    this.mostrarFormulario = false;
-    this.pagoSeleccionado = null;
-  }
-
-  confirmarPago() {
-  if (!this.pagoSeleccionado) {
-    alert('Selecciona un pago');
-    return;
-  }
-
-  if (this.datosPago.metodo === 'Tarjeta') {
-    if (
-      !this.datosPago.titular ||
-      !this.datosPago.numeroTarjeta ||
-      !this.datosPago.vencimiento ||
-      !this.datosPago.cvv
-    ) {
-      alert('Completa todos los datos de la tarjeta');
-      return;
-    }
-
-    if (this.datosPago.numeroTarjeta.length < 12) {
-      alert('Número de tarjeta inválido');
-      return;
-    }
-
-    if (this.datosPago.cvv.length < 3) {
-      alert('CVV inválido');
-      return;
+  async cargar() {
+    try {
+      this.pagos.set(await this.servicio.pagos());
+    } catch (error) {
+      this.error.set(mensajeError(error));
     }
   }
 
-  this.reservaService.pagar(this.pagoSeleccionado.id, this.datosPago.metodo);
-
-  this.pagoSeleccionado.metodo = this.datosPago.metodo;
-
-  alert('Pago realizado correctamente con ' + this.datosPago.metodo);
-
-  this.mostrarFormulario = false;
-  this.pagoSeleccionado = null;
-} }
+  async pagar(pago: Pago) {
+    this.error.set('');
+    this.enviando.set(true);
+    try {
+      await this.servicio.pagar(pago.id_reserva, this.metodo);
+      this.seleccionado.set(null);
+      await this.cargar();
+    } catch (error) {
+      this.error.set(mensajeError(error));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+}

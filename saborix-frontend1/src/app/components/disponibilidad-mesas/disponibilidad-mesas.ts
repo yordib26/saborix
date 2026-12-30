@@ -1,120 +1,70 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Menu } from '../menu/menu';
-import { AuthService } from '../../services/auth.service';
-import { ReservaService } from '../../services/reserva.service';
+import { AuthService, mensajeError } from '../../services/auth.service';
+import { Franja, Mesa, ReservaService } from '../../services/reserva.service';
 
 @Component({
   selector: 'app-disponibilidad-mesas',
-  standalone: true,
-  imports: [RouterModule, FormsModule, Menu],
+  imports: [FormsModule, Menu],
   templateUrl: './disponibilidad-mesas.html',
   styleUrl: './disponibilidad-mesas.css'
 })
 export class DisponibilidadMesas {
-  usuario: any;
+  filtro: Franja = { fecha: '', hora: '19:00', hora_fin: '', cantidad_personas: 2 };
+  correoCliente = '';
+  readonly seleccion = signal<Mesa | null>(null);
+  readonly mesas = signal<Mesa[]>([]);
+  readonly mensaje = signal('');
+  readonly error = signal('');
+  readonly ocupado = signal(false);
+  private clave?: string;
 
-  clienteEmpleado = {
-    nombre: '',
-    correo: '',
-    telefono: ''
-  };
+  constructor(public auth: AuthService, private reservas: ReservaService, private router: Router) {}
 
-  filtro = {
-    fecha: '',
-    hora: '19:00',
-    personas: 2
-  };
-
-  mesaSeleccionada: any = null;
-  mensajeBusqueda = '';
-
-  mesas = [
-    { numero: 1, personas: 2, estado: 'Disponible', area: 'Salón Principal' },
-    { numero: 2, personas: 4, estado: 'Disponible', area: 'Salón Principal' },
-    { numero: 3, personas: 4, estado: 'Ocupada', area: 'Terraza' },
-    { numero: 4, personas: 6, estado: 'Disponible', area: 'VIP' },
-    { numero: 5, personas: 8, estado: 'Reservada', area: 'Familiar' },
-    { numero: 6, personas: 4, estado: 'Disponible', area: 'Terraza' }
-  ];
-
-  mesasFiltradas = [...this.mesas];
-
-  constructor(
-    public auth: AuthService,
-    private reservaService: ReservaService,
-    private router: Router
-  ) {
-    this.usuario = this.auth.obtenerUsuario();
+  limpiarBusqueda() {
+    this.seleccion.set(null);
+    this.mesas.set([]);
+    this.mensaje.set('');
+    this.error.set('');
+    this.clave = undefined;
   }
 
-  buscarDisponibilidad() {
-    if (!this.filtro.fecha) {
-      alert('Selecciona una fecha');
-      return;
+  async buscarDisponibilidad() {
+    this.limpiarBusqueda();
+    this.ocupado.set(true);
+    try {
+      const mesas = await this.reservas.disponibles(this.filtro);
+      this.mesas.set(mesas);
+      this.mensaje.set(mesas.length ? `${mesas.length} mesas disponibles.` : 'No hay mesas para ese intervalo y capacidad.');
+    } catch (error) {
+      this.error.set(mensajeError(error));
+    } finally {
+      this.ocupado.set(false);
     }
-
-    this.mesasFiltradas = this.mesas.filter(mesa =>
-      mesa.estado === 'Disponible' &&
-      mesa.personas >= this.filtro.personas
-    );
-
-    this.mesaSeleccionada = null;
-
-    this.mensajeBusqueda =
-      `Se encontraron ${this.mesasFiltradas.length} mesas disponibles para ${this.filtro.personas} personas.`;
   }
 
-  seleccionarMesa(mesa: any) {
-    this.mesaSeleccionada = mesa;
+  seleccionarMesa(mesa: Mesa) {
+    this.seleccion.set(mesa);
+    this.clave = undefined;
   }
 
-  reservarMesa() {
-    if (!this.usuario) {
-      alert('Debes iniciar sesión');
-      return;
+  async reservarMesa() {
+    const mesa = this.seleccion();
+    if (!mesa || this.ocupado()) return;
+    this.error.set('');
+    this.ocupado.set(true);
+    this.clave ??= crypto.randomUUID();
+    try {
+      await this.reservas.crear({
+        ...this.filtro, id_mesa: mesa.id_mesa, correo_cliente: this.correoCliente
+      }, this.clave);
+      await this.router.navigate(['/reservas']);
+    } catch (error) {
+      this.error.set(mensajeError(error));
+    } finally {
+      this.ocupado.set(false);
     }
-
-    if (!this.filtro.fecha) {
-      alert('Selecciona una fecha');
-      return;
-    }
-
-    if (!this.mesaSeleccionada) {
-      alert('Selecciona una mesa disponible');
-      return;
-    }
-
-    if (this.auth.esEmpleado()) {
-      if (!this.clienteEmpleado.nombre || !this.clienteEmpleado.correo) {
-        alert('Ingresa nombre y correo del cliente');
-        return;
-      }
-
-      this.reservaService.crearReserva({
-        cliente: this.clienteEmpleado.nombre,
-        correo: this.clienteEmpleado.correo,
-        fecha: this.filtro.fecha,
-        hora: this.filtro.hora,
-        personas: this.filtro.personas,
-        mesa: 'Mesa ' + this.mesaSeleccionada.numero
-      });
-    } else {
-      this.reservaService.crearReserva({
-        cliente: this.usuario.nombre,
-        correo: this.usuario.correo,
-        fecha: this.filtro.fecha,
-        hora: this.filtro.hora,
-        personas: this.filtro.personas,
-        mesa: 'Mesa ' + this.mesaSeleccionada.numero
-      });
-    }
-
-    this.mesaSeleccionada.estado = 'Reservada';
-
-    alert('Reserva creada correctamente. El pago pendiente ya fue generado.');
-
-    this.router.navigate(['/reservas']);
   }
 }

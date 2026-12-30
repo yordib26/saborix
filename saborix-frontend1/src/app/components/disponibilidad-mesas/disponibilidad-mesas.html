@@ -1,118 +1,50 @@
 <app-menu></app-menu>
-
 <div class="page">
-    <h1>
-        @if (auth.esEmpleado()) { Nueva reserva para cliente } @else { Disponibilidad de Mesas }
-    </h1>
-
-    @if (auth.esEmpleado()) {
-    <div class="card mb-3">
-        <h2>Datos del cliente</h2>
-        <p>Registra una reserva para un cliente presencial.</p>
-
-        <div class="grid grid-3">
-            <div>
-                <label>Nombre del cliente</label>
-                <input [(ngModel)]="clienteEmpleado.nombre" placeholder="Nombre completo">
-            </div>
-
-            <div>
-                <label>Correo del cliente</label>
-                <input [(ngModel)]="clienteEmpleado.correo" placeholder="correo@example.test">
-            </div>
-
-            <div>
-                <label>Teléfono</label>
-                <input [(ngModel)]="clienteEmpleado.telefono" placeholder="099 123 4567">
-            </div>
-        </div>
-    </div>
-    }
-
+    <h1>Disponibilidad de mesas</h1>
     <div class="grid grid-2">
-        <div class="card">
+        <form class="card" (ngSubmit)="buscarDisponibilidad()">
             <h2>Buscar disponibilidad</h2>
-
-            <label>Fecha</label>
-            <input type="date" [(ngModel)]="filtro.fecha">
-
-            <br><br>
-
-            <label>Hora</label>
-            <select [(ngModel)]="filtro.hora">
-                <option>12:00</option>
-                <option>13:00</option>
-                <option>14:00</option>
-                <option>19:00</option>
-                <option>20:00</option>
-                <option>21:00</option>
-            </select>
-
-            <br><br>
-
-            <label>Número de personas</label>
-            <select [(ngModel)]="filtro.personas">
-                <option [ngValue]="2">2 personas</option>
-                <option [ngValue]="4">4 personas</option>
-                <option [ngValue]="6">6 personas</option>
-                <option [ngValue]="8">8 personas</option>
-            </select>
-
-            <br><br>
-
-            <button class="btn" (click)="buscarDisponibilidad()">
-                Buscar disponibilidad
-            </button>
-
-            <br><br> @if (mensajeBusqueda) {
-            <p class="badge ok">{{ mensajeBusqueda }}</p>
-            }
-        </div>
+            <label for="fecha">Fecha</label>
+            <input id="fecha" name="fecha" type="date" [(ngModel)]="filtro.fecha" (ngModelChange)="limpiarBusqueda()" [disabled]="ocupado()" required>
+            <label for="inicio">Hora de inicio</label>
+            <input id="inicio" name="inicio" type="time" [(ngModel)]="filtro.hora" (ngModelChange)="limpiarBusqueda()" [disabled]="ocupado()" required>
+            <label for="fin">Hora de fin</label>
+            <input id="fin" name="fin" type="time" [(ngModel)]="filtro.hora_fin" (ngModelChange)="limpiarBusqueda()" [disabled]="ocupado()" required>
+            <label for="personas">Número de personas</label>
+            <input id="personas" name="personas" type="number" min="1" [(ngModel)]="filtro.cantidad_personas" (ngModelChange)="limpiarBusqueda()" [disabled]="ocupado()" required>
+            <button class="btn mt-3" type="submit" [disabled]="ocupado()">Buscar disponibilidad</button>
+            @if (mensaje()) { <p role="status">{{ mensaje() }}</p> }
+        </form>
 
         <div class="card">
             <h2>Resumen de reserva</h2>
-
-            @if (mesaSeleccionada) {
-            <p><b>Mesa:</b> Mesa {{ mesaSeleccionada.numero }}</p>
-            <p><b>Área:</b> {{ mesaSeleccionada.area }}</p>
-            <p><b>Capacidad:</b> {{ mesaSeleccionada.personas }} personas</p>
-            <p><b>Fecha:</b> {{ filtro.fecha }}</p>
-            <p><b>Hora:</b> {{ filtro.hora }}</p>
-            <p><b>Total a pagar:</b> ${{ filtro.personas * 8 }}.00</p>
-
-            @if (auth.esEmpleado()) {
-            <p><b>Cliente:</b> {{ clienteEmpleado.nombre || 'Sin registrar' }}</p>
+            @if (seleccion(); as mesa) {
+                <p>Mesa {{ mesa.numero_mesa }} · {{ mesa.area }}</p>
+                <p>{{ filtro.fecha }} · {{ filtro.hora }}–{{ filtro.hora_fin }} · {{ filtro.cantidad_personas }} personas</p>
+                @if (!auth.esCliente()) {
+                    <label for="correo-cliente">Correo de un cliente registrado</label>
+                    <input id="correo-cliente" [(ngModel)]="correoCliente" type="email" [disabled]="ocupado()">
+                }
+                <p>La solicitud queda pendiente hasta que el personal la confirme.</p>
+                <button class="btn" [disabled]="ocupado() || (!auth.esCliente() && !correoCliente)" (click)="reservarMesa()">
+                    Solicitar reserva
+                </button>
+            } @else {
+                <p>Busca y selecciona una mesa disponible.</p>
             }
-
-            <button class="btn" (click)="reservarMesa()">
-                Confirmar reserva
-            </button> } @else {
-            <p>Selecciona una mesa disponible para continuar.</p>
-            }
+            @if (error()) { <p role="alert">{{ error() }}</p> }
         </div>
     </div>
 
-    <br>
-
-    <div class="card">
+    <div class="card mt-3">
         <h2>Mesas disponibles</h2>
-
         <div class="grid grid-3">
-            @for (mesa of mesasFiltradas; track mesa.numero) {
-            <div class="mesa" [class.mesa-activa]="mesaSeleccionada?.numero === mesa.numero" (click)="mesa.estado === 'Disponible' ? seleccionarMesa(mesa) : null">
-
-                <div class="mesa-icon">🪑</div>
-
-                <h3>Mesa {{ mesa.numero }}</h3>
-                <p>{{ mesa.area }}</p>
-                <p>Capacidad: {{ mesa.personas }} personas</p>
-
-                <span class="badge" [class.ok]="mesa.estado === 'Disponible'" [class.warn]="mesa.estado === 'Reservada'" [class.danger]="mesa.estado === 'Ocupada'">
-                    {{ mesa.estado }}
-                </span> @if (mesa.estado === 'Disponible') {
-                <br><br>
-                <button class="btn">Seleccionar</button> }
-            </div>
+            @for (mesa of mesas(); track mesa.id_mesa) {
+                <div class="mesa" [class.mesa-activa]="seleccion()?.id_mesa === mesa.id_mesa">
+                    <h3>Mesa {{ mesa.numero_mesa }}</h3>
+                    <p>{{ mesa.area }} · capacidad: {{ mesa.capacidad }}</p>
+                    <button class="btn" [disabled]="ocupado()" (click)="seleccionarMesa(mesa)">Seleccionar mesa {{ mesa.numero_mesa }}</button>
+                </div>
             }
         </div>
     </div>

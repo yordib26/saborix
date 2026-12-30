@@ -1,94 +1,98 @@
-import { Injectable } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-export type RolUsuario = 'cliente' | 'empleado' | 'admin';
+const roles = { Cliente: 'cliente', Empleado: 'empleado', Administrador: 'admin' } as const;
+export type RolUsuario = typeof roles[keyof typeof roles];
 
 export interface UsuarioActual {
-  nombre: string;
+  id_usuario: number;
+  nombre: string | null;
   correo: string;
   rol: RolUsuario;
+  estado: string;
+  telefono: string | null;
+  direccion: string | null;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+export type PerfilApi = Omit<UsuarioActual, 'rol'> & { rol: keyof typeof roles };
+export type DatosPerfil = Pick<UsuarioActual, 'nombre' | 'correo' | 'telefono' | 'direccion'>;
+
+interface Sesion {
+  usuario: UsuarioActual;
+  token: string;
+}
+
+export function mensajeError(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    return error.error?.message || (error.status === 0 ? 'No se pudo conectar al servidor.' : 'No se pudo completar la operación.');
+  }
+  return 'No se pudo completar la operación.';
+}
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private key = 'usuarioActual';
+  private readonly http = inject(HttpClient);
+  private readonly key = 'saborix.sesion';
+  private readonly sesion = signal(this.leerSesion());
 
-  private usuarios: (UsuarioActual & { password: string })[] = [];
-
-  private existeLocalStorage(): boolean {
-    return typeof window !== 'undefined' && typeof localStorage !== 'undefined';
+  private leerSesion(): Sesion | null {
+    if (typeof sessionStorage === 'undefined') return null;
+    try {
+      const sesion = JSON.parse(sessionStorage.getItem(this.key) ?? 'null') as Sesion | null;
+      return sesion?.token && sesion.usuario ? sesion : null;
+    } catch {
+      return null;
+    }
   }
 
-  login(correo: string, password: string, rol: RolUsuario): boolean {
-    const user = this.usuarios.find(
-      u => u.correo === correo && u.password === password && u.rol === rol
-    );
-
-    if (!user) {
-      return false;
-    }
-
-    if (this.existeLocalStorage()) {
-      localStorage.setItem(
-        this.key,
-        JSON.stringify({
-          nombre: user.nombre,
-          correo: user.correo,
-          rol: user.rol
-        })
-      );
-    }
-
-    return true;
+  async login(correo: string, password: string): Promise<RolUsuario> {
+    const respuesta = await firstValueFrom(this.http.post<{
+      token: string;
+      usuario: PerfilApi;
+    }>('/api/auth/login', { correo, password }));
+    const rol = roles[respuesta.usuario.rol];
+    const sesion = { token: respuesta.token, usuario: { ...respuesta.usuario, rol } };
+    this.guardarSesion(sesion);
+    return rol;
   }
 
-  registrarCliente(nombre: string, correo: string, password: string) {
-    const cliente = {
-      nombre,
-      correo,
-      password,
-      rol: 'cliente' as RolUsuario
-    };
+  async registrarCliente(nombre: string, correo: string, password: string): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/register', { nombre, correo, password }));
+  }
 
-    this.usuarios.push(cliente);
+  async perfil(): Promise<PerfilApi> {
+    const { data } = await firstValueFrom(this.http.get<{ data: PerfilApi }>('/api/auth/profile', { headers: this.encabezados() }));
+    return data;
+  }
 
-    if (this.existeLocalStorage()) {
-      localStorage.setItem(
-        this.key,
-        JSON.stringify({
-          nombre,
-          correo,
-          rol: 'cliente'
-        })
-      );
-    }
+  async editarPerfil(datos: DatosPerfil): Promise<PerfilApi> {
+    const { data } = await firstValueFrom(this.http.put<{ data: PerfilApi }>('/api/auth/profile', datos, { headers: this.encabezados() }));
+    const actual = this.sesion();
+    if (actual) this.guardarSesion({ ...actual, usuario: { ...data, rol: roles[data.rol] } });
+    return data;
+  }
+
+  private guardarSesion(sesion: Sesion) {
+    sessionStorage.setItem(this.key, JSON.stringify(sesion));
+    this.sesion.set(sesion);
   }
 
   obtenerUsuario(): UsuarioActual | null {
-    if (!this.existeLocalStorage()) {
-      return null;
-    }
-
-    const data = localStorage.getItem(this.key);
-    return data ? JSON.parse(data) : null;
+    return this.sesion()?.usuario ?? null;
   }
 
-  cerrarSesion() {
-    if (this.existeLocalStorage()) {
-      localStorage.removeItem(this.key);
-    }
+  encabezados(): Record<string, string> {
+    const token = this.sesion()?.token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  esCliente() {
-    return this.obtenerUsuario()?.rol === 'cliente';
+  cerrarSesion(): void {
+    sessionStorage.removeItem(this.key);
+    this.sesion.set(null);
   }
 
-  esEmpleado() {
-    return this.obtenerUsuario()?.rol === 'empleado';
-  }
-
-  esAdmin() {
-    return this.obtenerUsuario()?.rol === 'admin';
-  }
+  esCliente() { return this.obtenerUsuario()?.rol === 'cliente'; }
+  esEmpleado() { return this.obtenerUsuario()?.rol === 'empleado'; }
+  esAdmin() { return this.obtenerUsuario()?.rol === 'admin'; }
 }

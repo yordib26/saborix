@@ -1,190 +1,88 @@
-import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { Menu } from '../menu/menu';
-import { AuthService } from '../../services/auth.service';
+import { AuthService, DatosPerfil, mensajeError, PerfilApi } from '../../services/auth.service';
 
 @Component({
   selector: 'app-usuarios',
-  standalone: true,
   imports: [RouterModule, FormsModule, Menu],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.css'
 })
-export class Usuarios {
-  usuarioActual: any;
-
+export class Usuarios implements OnInit {
+  readonly auth = inject(AuthService);
+  readonly error = signal('');
+  readonly ocupado = signal(false);
+  private readonly http = inject(HttpClient);
+  private readonly usuarios = signal<PerfilApi[]>([]);
+  private readonly perfil = signal<PerfilApi | null>(null);
   editandoPerfil = false;
+  perfilEditado: DatosPerfil = { nombre: '', correo: '', telefono: '', direccion: '' };
+  nuevoUsuario = this.formularioNuevo();
 
-  perfilEditado = {
-    nombre: '',
-    correo: '',
-    telefono: '',
-    direccion: ''
-  };
-
-  usuarios = [
-    {
-      nombre: 'Usuario de prueba 1',
-      correo: 'usuario1@example.test',
-      rol: 'Administrador',
-      estado: 'Activo',
-      telefono: '',
-      direccion: ''
-    },
-    {
-      nombre: 'Usuario de prueba 2',
-      correo: 'usuario2@example.test',
-      rol: 'Empleado',
-      estado: 'Activo',
-      telefono: '',
-      direccion: ''
-    },
-    {
-      nombre: 'Usuario de prueba 3',
-      correo: 'usuario3@example.test',
-      rol: 'Empleado',
-      estado: 'Activo',
-      telefono: '',
-      direccion: ''
-    },
-    {
-      nombre: 'Usuario de prueba 4',
-      correo: 'usuario4@example.test',
-      rol: 'Cliente',
-      estado: 'Activo',
-      telefono: '',
-      direccion: ''
-    },
-    {
-      nombre: 'Usuario de prueba 5',
-      correo: 'usuario5@example.test',
-      rol: 'Cliente',
-      estado: 'Activo',
-      telefono: '',
-      direccion: ''
-    }
-  ];
-
-  nuevoUsuario = {
-    nombre: '',
-    correo: '',
-    password: '',
-    rol: 'Empleado',
-    estado: 'Activo',
-    telefono: '',
-    direccion: ''
-  };
-
-  constructor(public auth: AuthService) {
-    this.usuarioActual = this.auth.obtenerUsuario();
-
-    this.perfilEditado = {
-      nombre: this.usuarioActual?.nombre || '',
-      correo: this.usuarioActual?.correo || '',
-      telefono: this.buscarUsuarioActual()?.telefono || '',
-      direccion: this.buscarUsuarioActual()?.direccion || ''
-    };
+  ngOnInit() {
+    if (this.usuarioActual) void this.cargar();
   }
 
-  buscarUsuarioActual() {
-    return this.usuarios.find(
-      u => u.correo === this.usuarioActual?.correo
-    );
-  }
+  get usuarioActual() { return this.auth.obtenerUsuario(); }
+  get empleados() { return this.usuarios().filter(usuario => usuario.rol !== 'Cliente'); }
+  get clientes() { return this.usuarios().filter(usuario => usuario.rol === 'Cliente'); }
 
-  get usuariosVisibles() {
-    if (this.auth.esAdmin()) {
-      return this.usuarios;
-    }
-
-    return this.usuarios.filter(
-      u => u.correo === this.usuarioActual?.correo
-    );
-  }
-
-  get empleados() {
-    return this.usuarios.filter(
-      u => u.rol === 'Empleado' || u.rol === 'Administrador'
-    );
-  }
-
-  get clientes() {
-    return this.usuarios.filter(
-      u => u.rol === 'Cliente'
-    );
-  }
+  buscarUsuarioActual() { return this.perfil(); }
 
   activarEdicionPerfil() {
+    const usuario = this.perfil();
+    if (!usuario) return;
+    const { nombre, correo, telefono, direccion } = usuario;
+    this.perfilEditado = { nombre, correo, telefono, direccion };
     this.editandoPerfil = true;
-
-    const usuario = this.buscarUsuarioActual();
-
-    this.perfilEditado = {
-      nombre: this.usuarioActual?.nombre || '',
-      correo: this.usuarioActual?.correo || '',
-      telefono: usuario?.telefono || '',
-      direccion: usuario?.direccion || ''
-    };
   }
 
-  cancelarEdicionPerfil() {
-    this.editandoPerfil = false;
-  }
+  cancelarEdicionPerfil() { this.editandoPerfil = false; }
 
-  guardarPerfil() {
-    if (!this.perfilEditado.nombre || !this.perfilEditado.correo) {
-      alert('Nombre y correo son obligatorios');
-      return;
-    }
-
-    const usuario = this.buscarUsuarioActual();
-
-    if (usuario) {
-      usuario.nombre = this.perfilEditado.nombre;
-      usuario.correo = this.perfilEditado.correo;
-      usuario.telefono = this.perfilEditado.telefono;
-      usuario.direccion = this.perfilEditado.direccion;
-    }
-
-    this.usuarioActual.nombre = this.perfilEditado.nombre;
-    this.usuarioActual.correo = this.perfilEditado.correo;
-
-    localStorage.setItem('usuarioActual', JSON.stringify(this.usuarioActual));
-
-    this.editandoPerfil = false;
-
-    alert('Perfil actualizado correctamente');
-  }
-
-  agregarUsuario() {
-    if (!this.auth.esAdmin()) {
-      alert('Solo el administrador puede crear usuarios');
-      return;
-    }
-
-    if (!this.nuevoUsuario.nombre || !this.nuevoUsuario.correo || !this.nuevoUsuario.password) {
-      alert('Completa nombre, correo y contraseña');
-      return;
-    }
-
-    this.usuarios.push({
-      nombre: this.nuevoUsuario.nombre,
-      correo: this.nuevoUsuario.correo,
-      rol: this.nuevoUsuario.rol,
-      estado: this.nuevoUsuario.estado,
-      telefono: this.nuevoUsuario.telefono,
-      direccion: this.nuevoUsuario.direccion
+  async guardarPerfil() {
+    await this.operar(async () => {
+      this.perfil.set(await this.auth.editarPerfil(this.perfilEditado));
+      this.editandoPerfil = false;
     });
+  }
 
-    this.nuevoUsuario = {
-      nombre: '',
-      correo: '',
-      password: '',
-      rol: 'Empleado',
-      estado: 'Activo',
-      telefono: '',
-      direccion: ''
-    };
+  async agregarUsuario() {
+    await this.operar(async () => {
+      await firstValueFrom(this.http.post('/api/auth/usuarios', this.nuevoUsuario, { headers: this.auth.encabezados() }));
+      this.nuevoUsuario = this.formularioNuevo();
+      await this.cargar();
+    });
+  }
+
+  private formularioNuevo() {
+    return { nombre: '', correo: '', password: '', rol: 'Empleado', estado: 'Activo', telefono: '', direccion: '' };
+  }
+
+  private async cargar() {
+    try {
+      this.perfil.set(await this.auth.perfil());
+      if (this.auth.esAdmin()) {
+        const { data } = await firstValueFrom(this.http.get<{ data: PerfilApi[] }>('/api/auth/usuarios', { headers: this.auth.encabezados() }));
+        this.usuarios.set(data);
+      }
+    } catch (error) {
+      this.error.set(mensajeError(error));
+    }
+  }
+
+  private async operar(operacion: () => Promise<void>) {
+    this.error.set('');
+    this.ocupado.set(true);
+    try {
+      await operacion();
+    } catch (error) {
+      this.error.set(mensajeError(error));
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 }

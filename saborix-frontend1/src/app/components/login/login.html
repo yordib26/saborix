@@ -7,20 +7,14 @@
         <h2>Iniciar sesión</h2>
         <p>Ingresa con tu cuenta para continuar</p>
 
-        <label>Rol</label>
-        <select [(ngModel)]="rol">
-            <option value="cliente">Cliente</option>
-            <option value="empleado">Empleado</option>
-            <option value="admin">Administrador</option>
-        </select>
-
-        <label>Correo electrónico</label>
-        <input [(ngModel)]="correo" type="email" placeholder="correo@example.test">
-
-        <label>Contraseña</label>
-        <input [(ngModel)]="password" type="password" placeholder="********">
-
-        <button class="btn-login" (click)="ingresar()">Ingresar</button>
+        <form (ngSubmit)="ingresar()">
+            <label for="login-correo">Correo electrónico</label>
+            <input id="login-correo" name="correo" [(ngModel)]="correo" type="email" autocomplete="username" required>
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" name="password" [(ngModel)]="password" type="password" autocomplete="current-password" required>
+            <button class="btn-login" type="submit" [disabled]="enviando()">Ingresar</button>
+        </form>
+        @if (error()) { <p role="alert">{{ error() }}</p> }
 
         <p class="registro">
             ¿No tienes cuenta?

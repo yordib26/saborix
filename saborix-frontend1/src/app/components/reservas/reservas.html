@@ -24,13 +24,13 @@
 
         <div class="stat employee-stat">
             <span>🪑</span>
-            <h3>6</h3>
+            <h3>{{ mesas().length }}</h3>
             <p>Mesas activas</p>
         </div>
 
         <div class="stat employee-stat">
             <span>⏰</span>
-            <h3>3</h3>
+            <h3>{{ pendientes }}</h3>
             <p>Pendientes</p>
         </div>
 
@@ -96,41 +96,78 @@
                 <p>Consulta el estado de cada reserva.</p>
             </div>
 
-            @if (auth.esEmpleado()) {
+            @if (!auth.esCliente()) {
             <button class="btn" routerLink="/disponibilidad-mesas">
                 + Nueva reserva
             </button>
             }
         </div>
 
+        @if (error()) { <p role="alert">{{ error() }}</p> }
+        @if (cambios; as datos) {
+        <div class="card">
+            <h3>Modificar reserva {{ editando }}</h3>
+            <label for="edit-mesa">Mesa</label>
+            <select id="edit-mesa" [(ngModel)]="datos.id_mesa">
+                @for (mesa of mesas(); track mesa.id_mesa) {
+                    <option [ngValue]="mesa.id_mesa">Mesa {{ mesa.numero_mesa }}</option>
+                }
+            </select>
+            <label for="edit-fecha">Fecha</label>
+            <input id="edit-fecha" type="date" [(ngModel)]="datos.fecha">
+            <label for="edit-inicio">Inicio</label>
+            <input id="edit-inicio" type="time" [(ngModel)]="datos.hora">
+            <label for="edit-fin">Fin</label>
+            <input id="edit-fin" type="time" [(ngModel)]="datos.hora_fin">
+            <label for="edit-personas">Personas</label>
+            <input id="edit-personas" type="number" min="1" [(ngModel)]="datos.cantidad_personas">
+            <button class="btn" [disabled]="ocupado()" (click)="guardar(editando!, datos)">Guardar cambios</button>
+            <button class="btn" [disabled]="ocupado()" (click)="editando = undefined; cambios = undefined">Cerrar edición</button>
+        </div>
+        }
         <table class="table">
             <thead>
                 <tr>
                     <th>ID</th>
                     <th>Cliente</th>
                     <th>Fecha</th>
-                    <th>Hora</th>
+                    <th>Intervalo</th>
                     <th>Personas</th>
                     <th>Mesa</th>
                     <th>Estado</th>
+                    <th>Acciones</th>
                 </tr>
             </thead>
 
             <tbody>
-                @for (reserva of reservasVisibles; track reserva.id) {
+                @for (reserva of reservasVisibles; track reserva.id_reserva) {
                 <tr>
-                    <td>{{ reserva.id }}</td>
+                    <td>{{ reserva.id_reserva }}</td>
                     <td>{{ reserva.cliente }}</td>
                     <td>{{ reserva.fecha }}</td>
-                    <td>{{ reserva.hora }}</td>
-                    <td>{{ reserva.personas }}</td>
-                    <td>{{ reserva.mesa }}</td>
+                    <td>{{ reserva.hora.slice(0, 5) }}–{{ reserva.hora_fin?.slice(0, 5) || 'sin fin registrado' }}</td>
+                    <td>{{ reserva.cantidad_personas }}</td>
+                    <td>Mesa {{ reserva.numero_mesa }}</td>
                     <td>
                         <span class="badge" [class.ok]="reserva.estado === 'Confirmada'" [class.warn]="reserva.estado === 'Pendiente'" [class.danger]="reserva.estado === 'Cancelada'">
                             {{ reserva.estado }}
                         </span>
                     </td>
+                    <td>
+                        @if (reserva.estado === 'Pendiente' || reserva.estado === 'Confirmada') {
+                            <button class="btn btn-sm" [disabled]="ocupado()" (click)="editar(reserva)">Modificar</button>
+                            <button class="btn btn-sm" [disabled]="ocupado()" (click)="transicion(reserva.id_reserva, 'cancelar')">Cancelar</button>
+                            @if (!auth.esCliente() && reserva.estado === 'Pendiente') {
+                                <button class="btn btn-sm" [disabled]="ocupado()" (click)="transicion(reserva.id_reserva, 'confirmar')">Confirmar</button>
+                            }
+                            @if (!auth.esCliente() && reserva.estado === 'Confirmada') {
+                                <button class="btn btn-sm" [disabled]="ocupado()" (click)="transicion(reserva.id_reserva, 'finalizar')">Finalizar</button>
+                            }
+                        }
+                    </td>
                 </tr>
+                } @empty {
+                <tr><td colspan="8">No hay reservas registradas.</td></tr>
                 }
             </tbody>
         </table>

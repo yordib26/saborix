@@ -1,6 +1,7 @@
 <app-menu></app-menu>
 
 <div class="page">
+    @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (!auth.esAdmin()) {
     <div class="profile-cover">
         <div class="profile-avatar">
@@ -116,7 +117,7 @@
                                     Cancelar
                                 </button>
 
-                                <button class="btn btn-success" (click)="guardarPerfil()">
+                                <button class="btn btn-success" [disabled]="ocupado()" (click)="guardarPerfil()">
                                     Guardar cambios
                                 </button>
                             </div>
@@ -264,7 +265,7 @@
                 </div>
             </div>
 
-            <button class="btn btn-success mt-3" (click)="agregarUsuario()">
+            <button class="btn btn-success mt-3" [disabled]="ocupado()" (click)="agregarUsuario()">
                 Crear usuario
             </button>
         </div>
@@ -293,7 +294,7 @@
                             <td>
                                 <div class="user-cell">
                                     <div class="table-avatar">
-                                        {{ usuario.nombre.charAt(0) }}
+                                        {{ usuario.nombre?.charAt(0) || 'U' }}
                                     </div>
                                     <b>{{ usuario.nombre }}</b>
                                 </div>
@@ -338,7 +339,7 @@
                             <td>
                                 <div class="user-cell">
                                     <div class="table-avatar">
-                                        {{ usuario.nombre.charAt(0) }}
+                                        {{ usuario.nombre?.charAt(0) || 'U' }}
                                     </div>
                                     <b>{{ usuario.nombre }}</b>
                                 </div>

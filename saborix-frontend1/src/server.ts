@@ -12,17 +12,27 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
+const apiOrigin = new URL(process.env['SABORIX_API_URL'] || 'http://127.0.0.1:3000').origin;
+app.use('/api', express.json(), async (req, res) => {
+  const headers = new Headers();
+  for (const nombre of ['authorization', 'idempotency-key']) {
+    const valor = req.get(nombre);
+    if (valor) headers.set(nombre, valor);
+  }
+  const cuerpo = ['GET', 'HEAD'].includes(req.method) || req.body === undefined
+    ? undefined : JSON.stringify(req.body);
+  if (cuerpo !== undefined) headers.set('content-type', 'application/json');
+
+  res.set('Cache-Control', 'no-store');
+  try {
+    const respuesta = await fetch(`${apiOrigin}${req.originalUrl}`, {
+      method: req.method, headers, body: cuerpo, redirect: 'error', signal: AbortSignal.timeout(10000)
+    });
+    res.status(respuesta.status).type('application/json').send(await respuesta.text());
+  } catch {
+    res.status(502).json({ success: false, message: 'No se pudo conectar con la API de SABORIX.' });
+  }
+});
 
 /**
  * Serve static files from /browser

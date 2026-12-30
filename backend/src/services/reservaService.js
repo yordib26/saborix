@@ -1,206 +1,117 @@
-const ReservaModel = require('../models/reservaModel');
-const MesaModel = require('../models/mesaModel');
+const db = require('../config/db');
+const Reserva = require('../models/reservaModel');
+const Mesa = require('../models/mesaModel');
+const Pago = require('../models/pagoModel');
+const Historial = require('../models/historialModel');
+const { franja } = require('./mesaService');
+const { HttpError, entero, esPersonal } = require('../http');
 
-const ReservaService = {
+const tarifaPorPersona = 8; // Tarifa de demostración ya aplicada en la interfaz.
+const activos = ['Pendiente', 'Confirmada'];
 
-    // Obtener todas las reservas
-    async obtenerTodas() {
+function idCliente(usuario) {
+    if (esPersonal(usuario)) return null;
+    if (!usuario.id_cliente) throw new HttpError(403, 'La cuenta no tiene un perfil de cliente.');
+    return usuario.id_cliente;
+}
 
-        return await ReservaModel.obtenerTodas();
-
-    },
-
-    // Obtener una reserva por ID
-    async obtenerPorId(id) {
-
-        const reserva = await ReservaModel.obtenerPorId(id);
-
-        if (!reserva) {
-            throw new Error('Reserva no encontrada.');
-        }
-
-        return reserva;
-
-    },
-
-    // Crear una reserva
-    async crear(data) {
-
-        const {
-            id_usuario,
-            id_mesa,
-            fecha,
-            hora,
-            cantidad_personas,
-            observacion
-        } = data;
-
-        // Validaciones
-        if (
-            !id_usuario ||
-            !id_mesa ||
-            !fecha ||
-            !hora ||
-            !cantidad_personas
-        ) {
-            throw new Error('Todos los campos obligatorios deben ser completados.');
-        }
-
-        if (cantidad_personas <= 0) {
-            throw new Error('La cantidad de personas debe ser mayor que cero.');
-        }
-
-        // Verificar que la mesa exista
-        const mesa = await MesaModel.obtenerPorId(id_mesa);
-
-        if (!mesa) {
-            throw new Error('La mesa no existe.');
-        }
-
-        // Verificar disponibilidad
-        if (mesa.estado !== 'Disponible') {
-            throw new Error('La mesa no está disponible.');
-        }
-
-        // Crear reserva
-        const reserva = await ReservaModel.crear({
-            id_usuario,
-            id_mesa,
-            fecha,
-            hora,
-            cantidad_personas,
-            observacion
-        });
-
-        // Cambiar estado de la mesa
-        await MesaModel.actualizarEstado(id_mesa, 'Reservada');
-
-        return reserva;
-
-    },
-
-    // Actualizar reserva
-    async actualizar(id, data) {
-
-        const reserva = await ReservaModel.obtenerPorId(id);
-
-        if (!reserva) {
-            throw new Error('Reserva no encontrada.');
-        }
-
-        const mesa = await MesaModel.obtenerPorId(data.id_mesa);
-
-        if (!mesa) {
-            throw new Error('La mesa no existe.');
-        }
-
-        if (
-            mesa.estado !== 'Disponible' &&
-            mesa.id_mesa !== reserva.id_mesa
-        ) {
-            throw new Error('La mesa seleccionada no está disponible.');
-        }
-
-        const reservaActualizada = await ReservaModel.actualizar(id, data);
-
-        // Si cambió la mesa, liberar la anterior y reservar la nueva
-        if (reserva.id_mesa !== data.id_mesa) {
-
-            await MesaModel.actualizarEstado(
-                reserva.id_mesa,
-                'Disponible'
-            );
-
-            await MesaModel.actualizarEstado(
-                data.id_mesa,
-                'Reservada'
-            );
-
-        }
-
-        return reservaActualizada;
-
-    },
-
-    // Cancelar reserva
-    async cancelar(id) {
-
-        const reserva = await ReservaModel.obtenerPorId(id);
-
-        if (!reserva) {
-            throw new Error('Reserva no encontrada.');
-        }
-
-        const reservaCancelada = await ReservaModel.actualizar(id, {
-            id_mesa: reserva.id_mesa,
-            fecha: reserva.fecha,
-            hora: reserva.hora,
-            cantidad_personas: reserva.cantidad_personas,
-            estado: 'Cancelada',
-            observacion: reserva.observacion
-        });
-
-        // Liberar la mesa
-        await MesaModel.actualizarEstado(
-            reserva.id_mesa,
-            'Disponible'
-        );
-
-        return reservaCancelada;
-
-    },
-
-    // Finalizar reserva
-    async finalizar(id) {
-
-        const reserva = await ReservaModel.obtenerPorId(id);
-
-        if (!reserva) {
-            throw new Error('Reserva no encontrada.');
-        }
-
-        const reservaFinalizada = await ReservaModel.actualizar(id, {
-            id_mesa: reserva.id_mesa,
-            fecha: reserva.fecha,
-            hora: reserva.hora,
-            cantidad_personas: reserva.cantidad_personas,
-            estado: 'Finalizada',
-            observacion: reserva.observacion
-        });
-
-        // Liberar la mesa
-        await MesaModel.actualizarEstado(
-            reserva.id_mesa,
-            'Disponible'
-        );
-
-        return reservaFinalizada;
-
-    },
-
-    // Eliminar reserva
-    async eliminar(id) {
-
-        const reserva = await ReservaModel.obtenerPorId(id);
-
-        if (!reserva) {
-            throw new Error('Reserva no encontrada.');
-        }
-
-        // Liberar mesa antes de eliminar
-        await MesaModel.actualizarEstado(
-            reserva.id_mesa,
-            'Disponible'
-        );
-
-        await ReservaModel.eliminar(id);
-
-        return {
-            mensaje: 'Reserva eliminada correctamente.'
-        };
-
+function autorizar(reserva, usuario) {
+    if (!reserva) throw new HttpError(404, 'Reserva no encontrada.');
+    const propietario = idCliente(usuario);
+    if (propietario !== null && propietario !== reserva.id_cliente) {
+        throw new HttpError(403, 'No tienes acceso a esta reserva.');
     }
+    return reserva;
+}
 
+function validar(data) {
+    const observacion = data.observacion ?? null;
+    if (observacion !== null && (typeof observacion !== 'string' || observacion.length > 1000)) {
+        throw new HttpError(400, 'Observación inválida.');
+    }
+    return { ...franja(data), id_mesa: entero(data.id_mesa, 'Mesa'), observacion };
+}
+
+async function comprobarMesa(reserva, conexion, excluir = null) {
+    // Todas las confirmaciones y cambios de franja pasan por el mismo bloqueo de la mesa destino.
+    if (!await Mesa.obtenerPorId(reserva.id_mesa, conexion, true)) throw new HttpError(404, 'Mesa no encontrada.');
+    if (!(await Mesa.disponibles(reserva, reserva.id_mesa, excluir, conexion)).length) {
+        throw new HttpError(409, 'La mesa no está disponible para ese intervalo o no tiene capacidad suficiente.');
+    }
+}
+
+function auditar(conexion, usuario, reserva, operacion, detalle) {
+    return Historial.registrar(conexion, {
+        actor: usuario, cliente: reserva.id_cliente, entidad: 'reserva', id: reserva.id_reserva,
+        operacion, detalle, estado: reserva.estado
+    });
+}
+
+async function crear(data, usuario, clave) {
+    if (data.estado !== undefined) throw new HttpError(400, 'El estado inicial se asigna en el servidor.');
+    const reserva = validar(data);
+    if (clave !== undefined && !/^[a-zA-Z0-9._-]{1,100}$/.test(clave)) {
+        throw new HttpError(400, 'Clave de solicitud inválida.');
+    }
+    const propietario = idCliente(usuario);
+    const correo = typeof data.correo_cliente === 'string' ? data.correo_cliente.trim().toLowerCase() : null;
+    if (propietario === null && !correo) throw new HttpError(400, 'Indica el correo de un cliente registrado.');
+
+    return db.enTransaccion(async (conexion) => {
+        const cliente = await Reserva.clienteActivo(propietario, propietario === null ? correo : null, conexion);
+        if (!cliente) throw new HttpError(404, 'No se encontró un cliente activo con esos datos.');
+        if (clave) {
+            const existente = await Reserva.porSolicitud(cliente, clave, conexion);
+            if (existente) return { reserva: existente, creada: false };
+        }
+        await comprobarMesa(reserva, conexion);
+        const nueva = await Reserva.crear({ ...reserva, id_cliente: cliente, clave_solicitud: clave }, conexion);
+        await Pago.preparar(conexion, nueva.id_reserva, nueva.cantidad_personas * tarifaPorPersona);
+        await auditar(conexion, usuario, nueva, 'crear', 'Reserva registrada y pendiente de confirmación.');
+        return { reserva: nueva, creada: true };
+    });
+}
+
+async function actualizar(id, data, usuario) {
+    if (data.estado !== undefined) throw new HttpError(400, 'Utiliza las acciones de cambio de estado.');
+    const cambios = validar(data);
+    return db.enTransaccion(async (conexion) => {
+        const actual = autorizar(await Reserva.obtenerPorId(entero(id, 'Reserva'), conexion, true), usuario);
+        if (!activos.includes(actual.estado)) throw new HttpError(409, 'La reserva ya está cerrada.');
+        await comprobarMesa(cambios, conexion, actual.id_reserva);
+        if (cambios.cantidad_personas !== actual.cantidad_personas) {
+            await Pago.preparar(conexion, actual.id_reserva, cambios.cantidad_personas * tarifaPorPersona);
+        }
+        const modificada = await Reserva.actualizar(actual.id_reserva, cambios, conexion);
+        await auditar(conexion, usuario, modificada, 'modificar', 'Se modificaron los datos de la reserva.');
+        return modificada;
+    });
+}
+
+const transiciones = {
+    confirmar: { desde: ['Pendiente'], hasta: 'Confirmada', soloPersonal: true },
+    cancelar: { desde: activos, hasta: 'Cancelada', soloPersonal: false },
+    finalizar: { desde: ['Confirmada'], hasta: 'Finalizada', soloPersonal: true }
 };
 
-module.exports = ReservaService;
+async function transicion(id, accion, usuario) {
+    const regla = transiciones[accion];
+    if (regla.soloPersonal && !esPersonal(usuario)) throw new HttpError(403, 'Esta acción requiere personal autorizado.');
+    return db.enTransaccion(async (conexion) => {
+        const actual = autorizar(await Reserva.obtenerPorId(entero(id, 'Reserva'), conexion, true), usuario);
+        if (!regla.desde.includes(actual.estado)) throw new HttpError(409, 'La transición no está permitida.');
+        if (accion === 'confirmar') {
+            const intervalo = franja({ ...actual, hora: actual.hora.slice(0, 5), hora_fin: actual.hora_fin?.slice(0, 5) });
+            await comprobarMesa({ ...intervalo, id_mesa: actual.id_mesa }, conexion, actual.id_reserva);
+        }
+        const modificada = await Reserva.estado(actual.id_reserva, regla.hasta, conexion);
+        await auditar(conexion, usuario, modificada, accion, `Reserva: ${actual.estado} → ${modificada.estado}.`);
+        return modificada;
+    });
+}
+
+module.exports = {
+    crear, actualizar, transicion, autorizar, idCliente,
+    obtenerTodas: (usuario) => Reserva.obtenerTodas(idCliente(usuario)),
+    obtenerPorId: async (id, usuario) => autorizar(await Reserva.obtenerPorId(entero(id, 'Reserva')), usuario)
+};
