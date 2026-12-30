@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
+import { AuthService, mensajeError } from '../../services/auth.service';
 
 @Component({
   selector: 'app-menu',
@@ -11,6 +11,8 @@ import { AuthService } from '../../services/auth.service';
 })
 export class Menu {
   usuario: any;
+  readonly cerrando = signal(false);
+  readonly errorSalida = signal('');
 
   constructor(
     public auth: AuthService,
@@ -19,8 +21,16 @@ export class Menu {
     this.usuario = this.auth.obtenerUsuario();
   }
 
-  salir() {
-    this.auth.cerrarSesion();
-    this.router.navigate(['/login']);
+  async salir() {
+    this.cerrando.set(true);
+    this.errorSalida.set('');
+    try {
+      await this.auth.cerrarSesion();
+      await this.router.navigate(['/login']);
+    } catch (error) {
+      this.errorSalida.set(`No se pudo cerrar la sesión. ${mensajeError(error)}`);
+    } finally {
+      this.cerrando.set(false);
+    }
   }
 }

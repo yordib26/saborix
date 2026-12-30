@@ -1,14 +1,25 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { createHmac, randomBytes, randomUUID } = require('node:crypto');
+const db = require('../config/db');
 const UserModel = require('../models/userModel');
+const Sesion = require('../models/sesionModel');
 const { HttpError } = require('../http');
 
-function crearSesion(usuario) {
-    const token = jwt.sign({ sub: String(usuario.id_usuario) }, process.env.JWT_SECRET, {
+const duracionSesion = 15 * 60;
+const maxFallos = 5;
+const hashFicticio = bcrypt.hashSync(randomBytes(24), 10);
+
+async function crearSesion(usuario, conexion) {
+    const id = randomUUID();
+    const iat = Math.floor(Date.now() / 1000);
+    const expiraEn = new Date((iat + duracionSesion) * 1000);
+    const token = jwt.sign({ sub: String(usuario.id_usuario), sid: id, iat }, process.env.JWT_SECRET, {
         algorithm: 'HS256',
-        expiresIn: process.env.JWT_EXPIRES || '1h'
+        expiresIn: duracionSesion
     });
-    return { usuario, token };
+    await Sesion.crear(id, usuario, expiraEn, conexion);
+    return { usuario, token, expira_en: expiraEn.toISOString() };
 }
 
 function validarPerfil(data) {
@@ -58,19 +69,38 @@ async function crearPersonal(data) {
     return crearCuenta(data, data.rol, data.estado);
 }
 
-async function login(correo, password) {
-    if (typeof correo !== 'string' || typeof password !== 'string' || !password || Buffer.byteLength(password) > 72) {
-        throw new HttpError(401, 'Correo o contraseña incorrectos.');
+async function login(correo, password, origen) {
+    const cuenta = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    const errorAcceso = () => new HttpError(401, 'Correo o contraseña incorrectos.');
+    if (cuenta.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cuenta)) throw errorAcceso();
+
+    const clave = createHmac('sha256', process.env.JWT_SECRET)
+        .update(JSON.stringify(['saborix-intentos', cuenta, origen])).digest('hex');
+    const resultado = await db.enTransaccion(async (conexion) => {
+        const intentos = await Sesion.consultarIntentos(clave, conexion);
+        if (!intentos.vencida && intentos.fallos >= maxFallos) return { espera: intentos.espera };
+
+        const usuario = await UserModel.buscarPorCorreo(cuenta, conexion);
+        const passwordValida = typeof password === 'string' && password.length > 0 && Buffer.byteLength(password) <= 72;
+        const coincide = passwordValida && await bcrypt.compare(password, usuario?.password_hash || hashFicticio);
+        if (!coincide || usuario?.estado !== 'Activo') {
+            await Sesion.registrarFallo(clave, conexion);
+            return {};
+        }
+        const { password_hash, ...perfil } = usuario;
+        await Sesion.reiniciarIntentos(clave, conexion);
+        return { sesion: await crearSesion(perfil, conexion) };
+    });
+    if (resultado.espera) {
+        const error = new HttpError(429, 'Demasiados intentos. Intenta de nuevo más tarde.');
+        error.reintentarEn = resultado.espera;
+        throw error;
     }
-    const usuario = await UserModel.buscarPorCorreo(correo.trim().toLowerCase());
-    if (!usuario || usuario.estado !== 'Activo' || !await bcrypt.compare(password, usuario.password_hash)) {
-        throw new HttpError(401, 'Correo o contraseña incorrectos.');
-    }
-    const { password_hash, ...perfil } = usuario;
-    return crearSesion(perfil);
+    if (!resultado.sesion) throw errorAcceso();
+    return resultado.sesion;
 }
 
 module.exports = {
     register: (data) => crearCuenta(data, 'Cliente', 'Activo'),
-    login, editarPerfil, crearPersonal, listar: UserModel.listar
+    login, editarPerfil, crearPersonal, listar: UserModel.listar, revocarSesion: Sesion.revocar
 };

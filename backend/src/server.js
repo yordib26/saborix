@@ -35,6 +35,7 @@ app.use((error, req, res, next) => {
     let message = 'No se pudo completar la operación.';
     if (error instanceof HttpError) {
         ({ status, message } = error);
+        if (status === 429) res.set('Retry-After', String(error.reintentarEn));
     } else if (['23503', '23505'].includes(error.code)) {
         status = 409;
         message = 'El registro está duplicado o vinculado a otros datos.';
@@ -49,7 +50,8 @@ app.use((error, req, res, next) => {
 
 async function iniciar() {
     if (!process.env.JWT_SECRET) throw new Error('Falta JWT_SECRET.');
-    await db.query('SELECT 1');
+    await db.query('SELECT 1 FROM auth_sesiones LIMIT 1');
+    await db.query('SELECT 1 FROM auth_intentos LIMIT 1');
     const port = Number(process.env.PORT) || 3000;
     const host = process.env.HOST || '127.0.0.1';
     return app.listen(port, host, () => console.log(`SABORIX API en http://${host}:${port} (PostgreSQL conectado)`));
