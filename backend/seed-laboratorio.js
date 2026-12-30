@@ -12,8 +12,9 @@ const cuentas = [
 
 async function preparar() {
     const { rows: [servidor] } = await db.query('SELECT current_database() AS base, inet_server_port() AS puerto');
-    if (servidor.base !== 'saborix_etapa_a' || servidor.puerto !== 55432 || process.env.PG_HOST !== '127.0.0.1') {
-        throw new Error('Usa la base local saborix_etapa_a en el clúster de laboratorio del puerto 55432.');
+    const baseDemo = process.env.SABORIX_DEMO_DATABASE || 'saborix_laboratorio';
+    if (servidor.base !== baseDemo || servidor.puerto !== 55432 || process.env.PG_HOST !== '127.0.0.1') {
+        throw new Error('Usa la base designada por SABORIX_DEMO_DATABASE en el clúster de laboratorio local del puerto 55432.');
     }
     if (!existsSync(archivo)) {
         const variables = cuentas.flatMap(({ clave, correo }) => [

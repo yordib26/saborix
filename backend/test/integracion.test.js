@@ -5,9 +5,9 @@ const { once } = require('node:events');
 const bcrypt = require('bcrypt');
 
 // Las pruebas de integración escriben datos y crean un trigger de fallo controlado.
-if (!/^saborix_etapa_b_ci_\d+$/.test(process.env.PG_DATABASE ?? '') ||
+if (!/^saborix_(?:[a-z0-9]+_)*ci_\d+$/.test(process.env.PG_DATABASE ?? '') ||
     process.env.PG_HOST !== '127.0.0.1' || process.env.PG_PORT !== '55432') {
-    throw new Error('Usa una base exclusiva saborix_etapa_b_ci_<número> del clúster de laboratorio.');
+    throw new Error('Usa una base exclusiva saborix_ci_<número> del clúster de laboratorio.');
 }
 process.env.PAGOS_SIMULADOS = 'true';
 const db = require('../src/config/db');
