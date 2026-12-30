@@ -1,1 +1,1 @@
-Guía de verificación: por definir.
+Guía de verificación: comprobar el estado de la API.
