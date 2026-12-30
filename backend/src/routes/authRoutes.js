@@ -9,6 +9,7 @@ router.post('/register', AuthController.register);
 
 // Login
 router.post('/login', AuthController.login);
+router.post('/logout', authenticate, AuthController.logout);
 
 // Perfil
 router.get(

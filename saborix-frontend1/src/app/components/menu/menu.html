@@ -29,6 +29,7 @@
         <a routerLink="/estadisticas">Reportes</a>
         }
 
-        <button class="btn" (click)="salir()">Salir</button>
+        <button class="btn" [disabled]="cerrando()" (click)="salir()">Salir</button>
+        @if (errorSalida()) { <span role="alert">{{ errorSalida() }}</span> }
     </nav>
 </div>

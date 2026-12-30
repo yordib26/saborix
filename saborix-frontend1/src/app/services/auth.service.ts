@@ -21,6 +21,7 @@ export type DatosPerfil = Pick<UsuarioActual, 'nombre' | 'correo' | 'telefono' |
 interface Sesion {
   usuario: UsuarioActual;
   token: string;
+  expira_en: string;
 }
 
 export function mensajeError(error: unknown): string {
@@ -40,7 +41,9 @@ export class AuthService {
     if (typeof sessionStorage === 'undefined') return null;
     try {
       const sesion = JSON.parse(sessionStorage.getItem(this.key) ?? 'null') as Sesion | null;
-      return sesion?.token && sesion.usuario ? sesion : null;
+      if (sesion?.token && sesion.usuario && Date.parse(sesion.expira_en) > Date.now()) return sesion;
+      sessionStorage.removeItem(this.key);
+      return null;
     } catch {
       return null;
     }
@@ -50,9 +53,10 @@ export class AuthService {
     const respuesta = await firstValueFrom(this.http.post<{
       token: string;
       usuario: PerfilApi;
+      expira_en: string;
     }>('/api/auth/login', { correo, password }));
     const rol = roles[respuesta.usuario.rol];
-    const sesion = { token: respuesta.token, usuario: { ...respuesta.usuario, rol } };
+    const sesion = { token: respuesta.token, usuario: { ...respuesta.usuario, rol }, expira_en: respuesta.expira_en };
     this.guardarSesion(sesion);
     return rol;
   }
@@ -87,9 +91,23 @@ export class AuthService {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  cerrarSesion(): void {
+  invalidarSesion(autorizacion: string): boolean {
+    if (this.encabezados()['Authorization'] !== autorizacion) return false;
     sessionStorage.removeItem(this.key);
     this.sesion.set(null);
+    return true;
+  }
+
+  async cerrarSesion(): Promise<void> {
+    const headers = this.encabezados();
+    const autorizacion = headers['Authorization'];
+    if (!autorizacion) return;
+    try {
+      await firstValueFrom(this.http.post('/api/auth/logout', null, { headers }));
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) throw error;
+    }
+    this.invalidarSesion(autorizacion);
   }
 
   esCliente() { return this.obtenerUsuario()?.rol === 'cliente'; }

@@ -7,7 +7,11 @@ module.exports = {
     },
     async login(req, res) {
         const { correo, password } = req.body ?? {};
-        res.json({ success: true, ...await AuthService.login(correo, password) });
+        res.json({ success: true, ...await AuthService.login(correo, password, req.ip) });
+    },
+    async logout(req, res) {
+        await AuthService.revocarSesion(req.sesionId, req.usuario.id_usuario);
+        res.status(204).end();
     },
     profile(req, res) {
         res.json({ success: true, data: req.usuario });

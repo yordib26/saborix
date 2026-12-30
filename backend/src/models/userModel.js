@@ -19,8 +19,8 @@ async function buscarPorId(id, conexion = db) {
     return rows[0];
 }
 
-async function buscarPorCorreo(correo) {
-    const { rows } = await db.query(`
+async function buscarPorCorreo(correo, conexion = db) {
+    const { rows } = await conexion.query(`
         SELECT ${columnas}, u.password_hash ${perfiles}
         WHERE LOWER(u.correo) = $1 ORDER BY u.id_usuario LIMIT 1`, [correo]);
     return rows[0];

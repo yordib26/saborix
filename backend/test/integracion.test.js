@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { randomUUID, randomBytes } = require('node:crypto');
 const { once } = require('node:events');
 const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
 
 // Las pruebas de integración escriben datos y crean un trigger de fallo controlado.
 if (!/^saborix_(?:[a-z0-9]+_)*ci_\d+$/.test(process.env.PG_DATABASE ?? '') ||
@@ -34,7 +35,8 @@ async function api(ruta, { method = 'GET', sesion, datos, clave } = {}) {
         },
         body: datos ? JSON.stringify(datos) : undefined
     });
-    return { status: respuesta.status, body: await respuesta.json() };
+    const body = respuesta.status === 204 ? null : await respuesta.json();
+    return { status: respuesta.status, body, headers: respuesta.headers };
 }
 
 async function login(email) {
@@ -195,4 +197,51 @@ test('RF-12: si falla el historial, se revierten la reserva y el pago', async ()
     } finally {
         await db.query('DROP TRIGGER interrumpir_historial_de_prueba ON historial; DROP FUNCTION interrumpir_historial_de_prueba()');
     }
+});
+
+test('RFC-E-001: salida revocable, sesión independiente y vencimiento', async () => {
+    const primera = await login(correo);
+    const otra = await login(correo);
+    const sesion = jwt.decode(primera);
+    assert.equal(sesion.exp - sesion.iat, 900);
+    assert.match(sesion.sid, /^[\da-f-]{36}$/);
+    assert.equal((await api('/auth/logout', { method: 'POST', sesion: primera })).status, 204);
+    assert.equal((await api('/auth/profile', { sesion: primera })).status, 401);
+    assert.equal((await api('/reservas', { method: 'POST', sesion: primera, datos: reserva('21:00', '22:00') })).status, 401);
+    assert.equal((await api('/auth/profile', { sesion: otra })).status, 200);
+    await db.query("UPDATE auth_sesiones SET expira_en = clock_timestamp() - interval '1 second' WHERE id = $1",
+        [jwt.decode(otra).sid]);
+    assert.equal((await api('/auth/profile', { sesion: otra })).status, 401);
+    const { rows: [fila] } = await db.query(
+        'SELECT count(*)::int AS total FROM reservas WHERE hora = $1', ['21:00']);
+    assert.equal(fila.total, 0);
+});
+
+test('RFC-E-001: intentos concurrentes limitados y acceso recuperado al vencer la ventana', async () => {
+    const cuenta = `${randomUUID()}@example.test`;
+    assert.equal((await api('/auth/register', {
+        method: 'POST', datos: { correo: cuenta, password, nombre: 'Cuenta para límite de acceso' }
+    })).status, 201);
+    const fallos = await Promise.all(Array.from({ length: 6 }, () => api('/auth/login', {
+        method: 'POST', datos: { correo: cuenta, password: randomUUID() }
+    })));
+    assert.deepEqual(fallos.map(r => r.status).sort(), [401, 401, 401, 401, 401, 429]);
+    const limitado = await api('/auth/login', { method: 'POST', datos: { correo: cuenta, password } });
+    assert.equal(limitado.status, 429);
+    assert(Number(limitado.headers.get('retry-after')) >= 1);
+    assert(Number(limitado.headers.get('retry-after')) <= 900);
+    assert.equal((await api('/auth/profile', { sesion: await login(correoAjeno) })).status, 200);
+    const vencidas = await db.query("UPDATE auth_intentos SET vence_en = clock_timestamp() - interval '1 second' WHERE fallos = 5");
+    assert.equal(vencidas.rowCount, 1);
+    assert.equal((await api('/auth/profile', { sesion: await login(cuenta) })).status, 200);
+});
+
+test('RFC-E-001: una cuenta desactivada revoca todas las sesiones aunque se reactive', async () => {
+    const primera = await login(correoAjeno);
+    const segunda = await login(correoAjeno);
+    await db.query("UPDATE usuarios SET estado = 'Inactivo' WHERE correo = $1", [correoAjeno]);
+    assert.equal((await api('/auth/profile', { sesion: primera })).status, 401);
+    await db.query("UPDATE usuarios SET estado = 'Activo' WHERE correo = $1", [correoAjeno]);
+    assert.equal((await api('/auth/profile', { sesion: segunda })).status, 401);
+    assert.equal((await api('/auth/profile', { sesion: await login(correoAjeno) })).status, 200);
 });
